@@ -1,0 +1,10 @@
+{
+  "cycle": 0,
+  "attempts": 0,
+  "pending": null,
+  "pending_kind": null,
+  "pending_attempts": 0,
+  "published_ids": [],
+  "sent_hashes": [],
+  "updated_at": null
+}
