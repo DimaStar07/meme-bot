@@ -27,6 +27,10 @@ import {
 const log = (...args) => console.log(...args);
 const CONFIG_STATUSES = new Set([401, 403, 404]);
 const NO_GIT = process.env.SKIP_GIT === "1" || process.env.SKIP_GIT === "true";
+// A pending post younger than this is assumed to belong to a run that is still
+// in flight (cron interval is 30 min, a run takes ~1 min). Retrying it earlier
+// is exactly how the same joke gets posted twice.
+const PENDING_GRACE_MS = 9 * 60 * 1000;
 
 function fail(message) {
   console.error(`[error] ${message}`);
@@ -40,7 +44,7 @@ function git(args) {
 // Commit and push state.json. Retries the push a few times; never throws
 // (a failed push must not turn into a red run, the state file is re-read
 // from the repo next time and the pending record protects us from duplicates).
-function commitState(message) {
+function commitState(message, { strict = false } = {}) {
   if (NO_GIT) {
     log("[info] SKIP_GIT=1, state.json not committed");
     return true;
@@ -57,6 +61,19 @@ function commitState(message) {
   } catch (err) {
     log(`[warn] git commit failed: ${err.message}`);
     return false;
+  }
+  // strict = act as a lock: the intent may only be pushed on top of the exact
+  // state we read. A rejected push means another run already moved the state,
+  // so this run must NOT send.
+  if (strict) {
+    try {
+      git(["push"]);
+      log("[ok] state.json pushed (lock acquired)");
+      return true;
+    } catch (err) {
+      log(`[warn] intent push rejected, another run moved the state: ${err.message}`);
+      return false;
+    }
   }
   for (let i = 1; i <= 3; i++) {
     try {
@@ -120,6 +137,21 @@ function retryOrAdvance(state, reason) {
   commitState(`chore: state.json after skipped ${["digest", "rubric", "ai"][state.cycle]} step`);
 }
 
+// Two runs can be started close together (manual dispatch + cron). Both check
+// out the same state, both build a post and both send it. Before building,
+// re-sync with the repository so a post already queued/published by the other
+// run is visible here.
+function syncWithRemote() {
+  if (NO_GIT) return;
+  try {
+    git(["fetch", "origin", "main", "--depth=1"]);
+    git(["reset", "--hard", "origin/main"]);
+    log("[info] state.json re-synced with origin/main");
+  } catch (err) {
+    log(`[warn] could not re-sync with origin/main: ${err.message}`);
+  }
+}
+
 async function main() {
   const token = process.env.TELEGRAM_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
@@ -127,10 +159,19 @@ async function main() {
 
   if (!dryRun) await ensureConfig(token, chatId);
 
+  if (!dryRun) syncWithRemote();
   const state = loadState();
   log(`[info] published_ids=${state.published_ids.length} sent_hashes=${state.sent_hashes.length}`);
 
   let post = state.pending;
+
+  if (post && !dryRun && state.updated_at) {
+    const ageMs = Date.now() - new Date(state.updated_at).getTime();
+    if (Number.isFinite(ageMs) && ageMs >= 0 && ageMs < PENDING_GRACE_MS) {
+      log(`[info] pending ${state.pending_kind} post is ${Math.round(ageMs / 1000)}s old, another run is likely sending it; skipping`);
+      return;
+    }
+  }
 
   if (post) {
     log(`[info] retrying pending ${state.pending_kind} post (attempt ${state.pending_attempts + 1}/${MAX_ATTEMPTS})`);
@@ -152,7 +193,7 @@ async function main() {
     state.pending_kind = post.kind;
     state.pending_attempts = 0;
     saveState(state);
-    if (!commitState(`chore: queue ${post.kind} post`)) {
+    if (!commitState(`chore: queue ${post.kind} post`, { strict: true })) {
       log("[warn] could not record the intent; not sending this run");
       return;
     }
