@@ -1,18 +1,27 @@
 name: cleanup
-# Manual-only tool: delete a specific message from the channel (duplicate cleanup).
+# Manual-only tool: delete or edit a specific channel message.
 on:
   workflow_dispatch:
     inputs:
       message_id:
-        description: "Telegram message id to delete"
+        description: "Telegram message id"
         required: true
+        type: string
+      mode:
+        description: "delete | edit"
+        required: false
+        default: "delete"
+        type: string
+      new_text:
+        description: "New HTML text (edit mode only)"
+        required: false
         type: string
 
 permissions:
   contents: read
 
 jobs:
-  delete:
+  cleanup:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -23,9 +32,11 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Delete message
+      - name: Cleanup message
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           MESSAGE_ID: ${{ inputs.message_id }}
+          MODE: ${{ inputs.mode }}
+          NEW_TEXT: ${{ inputs.new_text }}
         run: node scripts/delete-message.mjs
