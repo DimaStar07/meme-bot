@@ -1,4 +1,5 @@
 name: post-joke
+# schedule re-registered 2026-12-11: cron was not firing on the original registration
 
 on:
   schedule:
