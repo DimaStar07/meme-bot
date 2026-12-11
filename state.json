@@ -1,8 +1,19 @@
 {
   "cycle": 1,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "rubric",
+    "text": "<b>Рубрика: деньги</b>\n\nМама - сыну:\n- Ешь кашу, она полезная.\n- А я хочу пиццу!\n- Каша - это пицца для богатырей!",
+    "ids": [
+      "1653647"
+    ],
+    "hashes": [
+      "5dd2101608e33d34637a4389"
+    ],
+    "themed": true,
+    "theme": "деньги"
+  },
+  "pending_kind": "rubric",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -14,5 +25,5 @@
     "31f9765f2617d352b1f4467d",
     "8b54cbfce5b506c9a3d4bf2a"
   ],
-  "updated_at": "2026-12-11T11:29:47.023Z"
+  "updated_at": "2026-12-11T17:00:45.805Z"
 }
