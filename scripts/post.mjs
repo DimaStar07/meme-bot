@@ -13,10 +13,8 @@ import { execFileSync } from "node:child_process";
 import {
   advanceCycle,
   applyPost,
-  buildAi,
-  buildDigest,
-  buildRubric,
-  collectJokes,
+  buildPoolDigest,
+  buildPoolJoke,
   loadState,
   MAX_ATTEMPTS,
   saveState,
@@ -115,14 +113,11 @@ async function ensureConfig(token, chatId) {
 }
 
 async function buildForStep(state) {
-  const step = state.cycle % 3;
-  log(`[info] cycle=${state.cycle} step=${["digest", "rubric", "ai"][step]}`);
-  if (step === 2) return buildAi(log, state);
-
-  const jokes = await collectJokes(log);
-  log(`[info] collected ${jokes.length} jokes`);
-  if (jokes.length === 0) return null;
-  return step === 0 ? buildDigest(jokes, state) : buildRubric(jokes, state);
+  const step = state.cycle % 2;
+  log(`[info] cycle=${state.cycle} step=${["digest", "joke"][step]}`);
+  // Offline curated pool only: live anekdot.ru jokes are mostly weak and the
+  // AI step produced jokes nobody laughed at. The pool is rated best-of.
+  return step === 0 ? buildPoolDigest(state) : buildPoolJoke(state);
 }
 
 function retryOrAdvance(state, reason) {
@@ -134,7 +129,7 @@ function retryOrAdvance(state, reason) {
     log(`[warn] ${reason}; attempt ${state.attempts}/${MAX_ATTEMPTS}, will retry next run`);
   }
   saveState(state);
-  commitState(`chore: state.json after skipped ${["digest", "rubric", "ai"][state.cycle]} step`);
+  commitState(`chore: state.json after skipped ${["digest", "joke"][state.cycle % 2]} step`);
 }
 
 // Two runs can be started close together (manual dispatch + cron). Both check
