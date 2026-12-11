@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Анекдотыч — аватар</title>
+<style>
+  html,body{margin:0;height:100%;background:#0A1326;display:grid;place-items:center}
+  .stage{display:grid;gap:28px;justify-items:center}
+  .big{width:512px;height:512px}
+  .row{display:flex;gap:24px;align-items:center}
+  .small{width:128px;height:128px}
+  .tiny{width:64px;height:64px}
+  .round{width:64px;height:64px}
+  .tinyr{width:32px;height:32px}
+  img{display:block;width:100%;height:100%}
+  .round img,.tinyr img{border-radius:50%}
+  .label{color:#93A6C6;font:13px/1.4 system-ui,sans-serif;text-align:center}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="big"><img src="avatar.svg" alt=""></div>
+  <div class="row">
+    <div>
+      <div class="small"><img src="avatar.svg" alt=""></div>
+      <div class="label">128</div>
+    </div>
+    <div>
+      <div class="tiny"><img src="avatar.svg" alt=""></div>
+      <div class="label">64</div>
+    </div>
+    <div>
+      <div class="round"><img src="avatar.svg" alt=""></div>
+      <div class="label">64 круг</div>
+    </div>
+    <div>
+      <div class="tinyr"><img src="avatar.svg" alt=""></div>
+      <div class="label">32 круг</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
