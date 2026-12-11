@@ -1,6 +1,8 @@
 name: post-joke
-# schedule re-registered 2026-12-11: cron was not firing on the original registration
-
+# Schedule re-registered 2026-12-11. GitHub's own cron proved unreliable for
+# this repo (a */5 probe produced zero runs in 20 minutes), so the schedule is
+# a fallback: the reliable trigger is an external scheduler hitting
+# workflow_dispatch (see scheduler/worker.js).
 on:
   schedule:
     - cron: "*/30 * * * *"
@@ -26,7 +28,7 @@ jobs:
           node-version: "22"
 
       # The script commits/pushes state.json itself: first the intent to post,
-      # then the "published" mark, with retries. So no separate commit step.
+      # then the "published" mark. No separate commit step.
       - name: Post joke
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
