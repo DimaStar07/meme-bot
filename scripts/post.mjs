@@ -83,8 +83,8 @@ async function ensureConfig(token, chatId) {
   if (!token || !chatId) {
     fail("TELEGRAM_TOKEN and TELEGRAM_CHAT_ID must be set (or use DRY_RUN=1)");
   }
-  if (!/^-?\d+$/.test(chatId)) {
-    fail(`TELEGRAM_CHAT_ID must be numeric (got ${JSON.stringify(chatId)}); for a channel use -100...`);
+  if (!/^-?\d+$/.test(chatId) && !/^@[A-Za-z0-9_]{4,31}$/.test(chatId)) {
+    fail(`TELEGRAM_CHAT_ID must be numeric (-100...) or @username (got ${JSON.stringify(chatId)})`);
   }
   try {
     const me = await verifyBot(token);
