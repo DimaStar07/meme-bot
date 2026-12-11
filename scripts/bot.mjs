@@ -266,6 +266,82 @@ export async function collectJokes(log = () => {}) {
   return all;
 }
 
+// ---- Offline pool -------------------------------------------------------
+// Live anekdot.ru gives ~10 new jokes a day and they are mostly weak. The
+// curated archive (data/pool.json, ~1000 jokes sorted by rating) is funnier
+// and endless: a post every 30 minutes needs 48 jokes a day.
+const POOL_PATH = join(ROOT, "data", "pool.json");
+
+let poolCache = null;
+
+export function loadPool() {
+  if (poolCache) return poolCache;
+  if (!existsSync(POOL_PATH)) throw new Error(`joke pool not found: ${POOL_PATH}`);
+  const raw = readFileSync(POOL_PATH, "utf8").replace(/^\uFEFF/, "");
+  const items = JSON.parse(raw);
+  if (!Array.isArray(items) || items.length === 0) throw new Error("joke pool is empty");
+  poolCache = items.map((j) => ({
+    id: String(j.id),
+    text: j.text,
+    score: Number(j.plus) || 0,
+    source: "pool",
+    link: j.url || `https://www.anekdot.ru/id/${j.id}/`,
+  }));
+  return poolCache;
+}
+
+export function pickPoolJokes(state, { theme = null, limit = 1, maxLen = 900 } = {}) {
+  const published = new Set(state.published_ids.map(String));
+  const hashes = new Set(state.sent_hashes || []);
+  const pool = loadPool()
+    .filter((j) => !published.has(j.id) && !hashes.has(textHash(j.text)))
+    .filter((j) => j.text.length <= maxLen);
+
+  const matched = theme ? pool.filter((j) => matchesTheme(j.text, theme)) : [];
+  const source = matched.length >= limit ? matched : pool;
+  // Pool is already sorted by rating, so the first N are the best ones.
+  return source.slice(0, limit);
+}
+
+export function buildPoolDigest(state) {
+  // Three jokes must fit one Telegram message (4096 chars incl. HTML). Never
+  // let buildMessage cut a joke in half: add items only while they fit.
+  const candidates = pickPoolJokes(state, { limit: 3, maxLen: 380 });
+  if (candidates.length === 0) return null;
+
+  const picked = [];
+  let body = "";
+  for (const it of candidates) {
+    const next = picked.length === 0 ? it.text : `${body}\n\n${picked.length + 1}. ${it.text}`;
+    const candidateBody = picked.length === 0 ? `1. ${it.text}` : next;
+    if (candidateBody.length + 40 > TG_LIMIT) break;
+    picked.push(it);
+    body = candidateBody;
+  }
+  if (picked.length === 0) return null;
+
+  return {
+    kind: "digest",
+    text: `<b>Топ-${picked.length} шутки</b>\n\n${escapeHtml(body)}`,
+    ids: picked.map((it) => it.id),
+    hashes: picked.map((it) => textHash(it.text)),
+    rated: true,
+  };
+}
+
+export function buildPoolJoke(state, date = new Date()) {
+  // Best-rated unpublished joke, no thematic label: theme matching on a
+  // 1000-joke pool pulled in random text ("деньги" on a joke about Germany).
+  const [joke] = pickPoolJokes(state, { limit: 1, maxLen: 900 });
+  if (!joke) return null;
+  return {
+    kind: "joke",
+    text: buildMessage("", joke.text),
+    ids: [joke.id],
+    hashes: [textHash(joke.text)],
+  };
+}
+
 export function pickUnpublished(items, state) {
   const published = new Set(state.published_ids.map(String));
   const hashes = new Set(state.sent_hashes || []);
@@ -408,7 +484,7 @@ export function saveState(state, path = STATE_PATH) {
 }
 
 export function advanceCycle(state) {
-  state.cycle = (state.cycle + 1) % 3;
+  state.cycle = (state.cycle + 1) % 2;
   state.attempts = 0;
 }
 
