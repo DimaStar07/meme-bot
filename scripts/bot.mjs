@@ -69,11 +69,19 @@ const ENTITIES = {
   "&hellip;": "…",
 };
 
+// anekdot.ru sometimes serves the same text double-encoded ("&amp;quot;"),
+// so decode until the string stops changing (max 3 passes).
 export function decodeEntities(s) {
-  return s
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
-    .replace(/&[a-z]+;|&#\d+;/gi, (m) => ENTITIES[m.toLowerCase()] ?? m);
+  let prev;
+  let out = s;
+  for (let i = 0; i < 3 && out !== prev; i++) {
+    prev = out;
+    out = out
+      .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+      .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+      .replace(/&[a-z]+;|&#\d+;/gi, (m) => ENTITIES[m.toLowerCase()] ?? m);
+  }
+  return out;
 }
 
 export function stripHtml(s) {
