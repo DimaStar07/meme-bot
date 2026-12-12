@@ -151,6 +151,22 @@ export function isPolitical(text) {
   return POLITICAL_PATTERNS.some((re) => re.test(text));
 }
 
+// Second filter: not politics and not profanity, but content that must not go
+// to a channel: ethnic slurs, racist/homophobic slurs, Nazi praise, rape jokes.
+// The owner allows profanity, so profanity is NOT filtered here.
+// Deliberately narrow: mentioning an ethnicity is fine, a slur is not.
+const TOXIC_PATTERNS = [
+  /негр|ниггер|черножоп|черномаз|хач(?:ей|и|ам)?(?![а-яё])|чурк|узкоглаз|жид[аоы]?(?![а-яё])/i,
+  /ку[\s-]*клукс|гитлер|нацист|свастик|зиг[\s-]*хайль/i,
+  /пидор|пидар|педик|гомосексуал|лесбиян|пидарас/i,
+  /изнасил|насилу/i,
+];
+
+export function isToxic(text) {
+  if (!text) return false;
+  return TOXIC_PATTERNS.some((re) => re.test(text));
+}
+
 // Truncate a RAW (not yet HTML-escaped) string.
 export function truncate(text, limit = TG_LIMIT) {
   if (text.length <= limit) return text;
@@ -295,7 +311,8 @@ export function pickPoolJokes(state, { theme = null, limit = 1, maxLen = 900 } =
   const hashes = new Set(state.sent_hashes || []);
   const pool = loadPool()
     .filter((j) => !published.has(j.id) && !hashes.has(textHash(j.text)))
-    .filter((j) => j.text.length <= maxLen);
+    .filter((j) => j.text.length <= maxLen)
+    .filter((j) => !isToxic(j.text));
 
   const matched = theme ? pool.filter((j) => matchesTheme(j.text, theme)) : [];
   const source = matched.length >= limit ? matched : pool;
