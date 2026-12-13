@@ -1,0 +1,22 @@
+{
+  "restored": [
+    {
+      "source_id": 15,
+      "kind": "digest",
+      "at": "2026-12-13T10:26:33.279Z",
+      "chars": 785
+    },
+    {
+      "source_id": 16,
+      "kind": "joke",
+      "at": "2026-12-13T10:26:33.842Z",
+      "chars": 669
+    },
+    {
+      "source_id": 17,
+      "kind": "joke",
+      "at": "2026-12-13T10:26:34.056Z",
+      "chars": 159
+    }
+  ]
+}
