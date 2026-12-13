@@ -10,6 +10,8 @@
 //   unpin       -> unpinChatMessage (MESSAGE_ID)
 //   send        -> sendMessage (TEXT, HTML) — used for the pinned "about" post
 //   commands    -> getMyCommands / setMyCommands
+//   stats       -> getChatMemberCount + basic counters, JSON
+//   showcase    -> post brand/pinned.md and pin it (scripts/showcase.mjs)
 const token = process.env.TELEGRAM_TOKEN;
 const chatId = process.env.TELEGRAM_CHAT_ID;
 const action = (process.env.ACTION || "info").toLowerCase();
@@ -89,6 +91,23 @@ async function call(method, payload) {
     case "commands": {
       const cmds = await call("getMyCommands", {});
       console.log(JSON.stringify(cmds, null, 2));
+      break;
+    }
+    case "stats": {
+      let members = null;
+      try {
+        members = await call("getChatMemberCount", { chat_id: chatId });
+      } catch {}
+      console.log(JSON.stringify({ members, at: new Date().toISOString() }, null, 2));
+      break;
+    }
+    case "showcase": {
+      const { spawnSync } = await import("node:child_process");
+      const r = spawnSync(process.execPath, ["scripts/showcase.mjs"], {
+        stdio: "inherit",
+        env: process.env,
+      });
+      if (r.status !== 0) throw new Error("showcase failed");
       break;
     }
     default:
