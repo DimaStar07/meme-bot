@@ -95,3 +95,22 @@ jobs:
           echo "env keys now:"
           curl -sS "$URL" -H "Authorization: Bearer $CF_TOKEN" \
             | jq -r '.result.deployment_configs.production.env_vars | keys[]'
+
+      # Pages applies env vars to NEW deployments only, so the worker has to be
+      # redeployed after the vars change or it keeps running the old config.
+      - name: Deploy worker
+        if: ${{ inputs.cf_token != '' }}
+        env:
+          CF_TOKEN: ${{ inputs.cf_token }}
+        run: |
+          set -e
+          ACC="ab2a9762f5311121a62ee3c5fe1b75bf"
+          URL="https://api.cloudflare.com/client/v4/accounts/$ACC/pages/projects/meme-ping/deployments"
+          SIZE=$(stat -c%s pinger/_worker.js)
+          printf '{"_worker.js":{"size":%s}}' "$SIZE" > manifest.json
+          curl -sS -X POST "$URL" \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            -F "branch=main" \
+            -F "manifest=@manifest.json;type=application/json" \
+            -F "_worker.js=@pinger/_worker.js;type=application/javascript+module" \
+            | jq -r '.result.url // .errors'
