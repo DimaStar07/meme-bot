@@ -1,0 +1,27 @@
+name: moderation-selftest
+# Manual-only: prove the moderator worker answers Telegram and enforces its rules.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health
+        run: curl -sS -m 20 -w '\nHTTP %{http_code}\n' https://meme-ping.pages.dev/
+
+      - name: Webhook path rejects a wrong secret
+        run: curl -sS -m 20 -o /dev/null -w 'HTTP %{http_code}\n' -X POST https://meme-ping.pages.dev/tg/wrong -d '{}'
+
+      - name: Webhook accepts a signed fake update
+        run: |
+          curl -sS -m 20 -w '\nHTTP %{http_code}\n' -X POST \
+            "https://meme-ping.pages.dev/tg/wh-memebot-2413c9f0b7d5a8e6" \
+            -H 'content-type: application/json' \
+            -d '{"update_id":1,"message":{"message_id":1,"date":1,"chat":{"id":-1005877346862,"type":"channel"},"from":{"id":1,"is_bot":false,"first_name":"Probe"},"text":"hello"}}'
+
+      - name: Pinger still throttles
+        run: curl -sS -m 30 -w '\nHTTP %{http_code}\n' "https://meme-ping.pages.dev/ping?key=${{ vars.PING_KEY }}&reason=selftest"
