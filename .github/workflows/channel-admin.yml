@@ -1,0 +1,42 @@
+name: channel-admin
+# Manual-only: change channel settings (description, title, pinned post) and read facts.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "info | description | title | pin | unpin | send | commands"
+        required: true
+        default: "info"
+        type: string
+      text:
+        description: "Text for description/title/send (HTML allowed for send)"
+        required: false
+        type: string
+      message_id:
+        description: "Message id for pin/unpin"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  admin:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Channel admin
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ACTION: ${{ inputs.action }}
+          TEXT: ${{ inputs.text }}
+          MESSAGE_ID: ${{ inputs.message_id }}
+        run: node scripts/channel-admin.mjs
