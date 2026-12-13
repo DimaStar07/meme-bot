@@ -271,6 +271,10 @@ export async function collectJokes(log = () => {}) {
 // curated archive (data/pool.json, ~1000 jokes sorted by rating) is funnier
 // and endless: a post every 30 minutes needs 48 jokes a day.
 const POOL_PATH = join(ROOT, "data", "pool.json");
+// Genre verdicts from scripts/classify-pool.mjs. "ok" = real joke; "actuality"
+// = punchline needs a real event of the last ~5 years; "complaint" = grievance
+// about current politics/laws/corruption with no punchline. Only "ok" is posted.
+const POOL_FILTER_PATH = join(ROOT, "data", "pool-filter.json");
 
 let poolCache = null;
 
@@ -280,13 +284,21 @@ export function loadPool() {
   const raw = readFileSync(POOL_PATH, "utf8").replace(/^\uFEFF/, "");
   const items = JSON.parse(raw);
   if (!Array.isArray(items) || items.length === 0) throw new Error("joke pool is empty");
-  poolCache = items.map((j) => ({
-    id: String(j.id),
-    text: j.text,
-    score: Number(j.plus) || 0,
-    source: "pool",
-    link: j.url || `https://www.anekdot.ru/id/${j.id}/`,
-  }));
+  const verdicts = existsSync(POOL_FILTER_PATH)
+    ? JSON.parse(readFileSync(POOL_FILTER_PATH, "utf8").replace(/^\uFEFF/, ""))
+    : {};
+  poolCache = items
+    .map((j) => ({
+      id: String(j.id),
+      text: j.text,
+      score: Number(j.plus) || 0,
+      source: "pool",
+      link: j.url || `https://www.anekdot.ru/id/${j.id}/`,
+      verdict: (verdicts[String(j.id)] || {}).verdict || "ok",
+    }))
+    // Unknown verdicts are unclassified jokes, not rejects: they still pass,
+    // otherwise a partially classified pool would silently run dry.
+    .filter((j) => j.verdict === "ok" || j.verdict === "unknown");
   return poolCache;
 }
 
@@ -295,7 +307,7 @@ export function pickPoolJokes(state, { theme = null, limit = 1, maxLen = 900 } =
   const hashes = new Set(state.sent_hashes || []);
   const pool = loadPool()
     .filter((j) => !published.has(j.id) && !hashes.has(textHash(j.text)))
-    .filter((j) => j.text.length <= maxLen)
+    .filter((j) => j.text.length <= maxLen);
 
   const matched = theme ? pool.filter((j) => matchesTheme(j.text, theme)) : [];
   const source = matched.length >= limit ? matched : pool;
