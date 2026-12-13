@@ -1,0 +1,52 @@
+name: tick
+# Self-perpetuating scheduler. GitHub's own `schedule` never fires for this
+# account (verified: */5 probes in two repos, zero runs). So each tick does:
+#   1. dispatch post.yml   — publish one post;
+#   2. sleep ~28 minutes;
+#   3. dispatch tick.yml   — schedule the next tick.
+# The chain never ends on its own and needs no external cron service.
+# If it ever breaks, start it once by hand: Actions -> tick -> Run workflow
+# (or hit the Cloudflare Pages pinger).
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: tick
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Dispatch post
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -m 20 -o /dev/null -w 'post dispatch HTTP %{http_code}\n' \
+            -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/post.yml/dispatches" \
+            -d '{"ref":"main"}'
+
+      # Keep the gap a bit under 30 min so the wall clock does not drift.
+      - name: Wait
+        run: sleep 1680
+
+      - name: Dispatch next tick
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -m 20 -o /dev/null -w 'tick dispatch HTTP %{http_code}\n' \
+            -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/tick.yml/dispatches" \
+            -d '{"ref":"main"}'
