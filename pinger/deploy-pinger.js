@@ -1,32 +1,43 @@
-// Deploy the meme-bot pinger to a Cloudflare Pages project.
-//
-// Uses an account API token that has Pages:Edit. Workers Scripts permission is
-// NOT required: Pages accepts an advanced-mode worker (_worker.js) through its
-// own deployments endpoint, which is exactly what this script does.
+#!/usr/bin/env node
+// Deploy the pinger+moderator worker to Cloudflare Pages and wire the Telegram
+// webhook to it.
 //
 // Usage:
-//   node deploy-pinger.js
-// Reads ../../secrets/cloudflare.json -> { account_id, api_token }.
+//   GH_TOKEN=... TG_BOT_TOKEN=... TG_ADMIN_IDS=5566560356 node deploy-pinger.js
+// Optional env: PING_KEY, TG_WEBHOOK_SECRET (generated if absent).
+//
+// Uses an account API token with Pages:Edit. Workers Scripts permission is not
+// required: Pages accepts an advanced-mode worker through its deployments API.
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 
 const PROJECT = "meme-ping";
 const CF = JSON.parse(
-  fs.readFileSync(path.join(__dirname, "..", "..", "..", "secrets", "cloudflare.json"), "utf8").replace(/^\uFEFF/, "")
+  fs.readFileSync(
+    path.join(__dirname, "..", "..", "..", "secrets", "cloudflare.json"),
+    "utf8"
+  ).replace(/^\uFEFF/, "")
 );
 const ACC = CF.account_id;
 const AUTH = { Authorization: "Bearer " + CF.api_token };
 const API = `https://api.cloudflare.com/client/v4/accounts/${ACC}/pages/projects`;
 
-// GitHub PAT with Actions: write. Not stored in cloudflare.json on purpose.
 const GH_TOKEN = process.env.GH_TOKEN || "";
+const TG_BOT_TOKEN = process.env.TG_BOT_TOKEN || "";
+const TG_ADMIN_IDS = process.env.TG_ADMIN_IDS || "";
+const PING_KEY = process.env.PING_KEY || "meme-" + crypto.randomBytes(12).toString("hex");
+const TG_WEBHOOK_SECRET =
+  process.env.TG_WEBHOOK_SECRET || "wh-" + crypto.randomBytes(16).toString("hex");
+
 if (!/^gh[pousr]_[A-Za-z0-9]{20,}$/.test(GH_TOKEN)) {
-  console.error("[error] set GH_TOKEN env var to a GitHub PAT with Actions: write");
+  console.error("[error] set GH_TOKEN to a GitHub PAT with Actions: write");
   process.exit(1);
 }
-
-// Change this to invalidate the old URL; the scheduler points at it.
-const PING_KEY = process.env.PING_KEY || "meme-" + require("node:crypto").randomBytes(12).toString("hex");
+if (!/^\d{6,12}:[A-Za-z0-9_-]{30,}$/.test(TG_BOT_TOKEN)) {
+  console.error("[error] set TG_BOT_TOKEN to the Telegram bot token");
+  process.exit(1);
+}
 
 async function api(url, init) {
   const r = await fetch(url, init);
@@ -57,8 +68,11 @@ async function setVars() {
           env_vars: {
             GH_TOKEN: { type: "plain_text", value: GH_TOKEN },
             GH_REPO: { type: "plain_text", value: "DimaStar07/meme-bot" },
-            GH_WORKFLOW: { type: "plain_text", value: "post-joke.yml" },
+            GH_WORKFLOW: { type: "plain_text", value: "post.yml" },
             PING_KEY: { type: "plain_text", value: PING_KEY },
+            TG_BOT_TOKEN: { type: "plain_text", value: TG_BOT_TOKEN },
+            TG_WEBHOOK_SECRET: { type: "plain_text", value: TG_WEBHOOK_SECRET },
+            TG_ADMIN_IDS: { type: "plain_text", value: TG_ADMIN_IDS },
           },
         },
       },
@@ -85,9 +99,26 @@ async function deploy() {
   return r.j.result.url;
 }
 
+async function setWebhook() {
+  const url = `https://${PROJECT}.pages.dev/tg/${TG_WEBHOOK_SECRET}`;
+  const res = await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/setWebhook`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      url,
+      allowed_updates: ["message", "callback_query", "chat_join_request", "chat_member"],
+      drop_pending_updates: true,
+    }),
+  });
+  const data = await res.json().catch(() => null);
+  if (!data?.ok) throw new Error("setWebhook failed: " + JSON.stringify(data).slice(0, 300));
+  return url;
+}
+
 (async () => {
   console.log(`project ${PROJECT}: ${(await ensureProject()) ? "created" : "exists"}`);
   await setVars();
   console.log("deployed:", await deploy());
+  console.log("webhook:", await setWebhook());
   console.log("PING_URL=https://" + PROJECT + ".pages.dev/ping?key=" + PING_KEY);
 })();
