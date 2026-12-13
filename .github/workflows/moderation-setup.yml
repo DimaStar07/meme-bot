@@ -114,6 +114,6 @@ jobs:
           curl -sS -X POST "$URL" \
             -H "Authorization: Bearer $CF_TOKEN" \
             -F "branch=main" \
-            -F "manifest=@manifest.json;type=application/json" \
+            -F "manifest=<manifest.json" \
             -F "_worker.js=@pinger/_worker.js;type=application/javascript+module" \
             | jq -r '.result.url // .errors'
