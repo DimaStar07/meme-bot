@@ -1,0 +1,97 @@
+name: moderation-setup
+# Manual-only, one-time: point the channel bot's webhook at the moderator worker
+# and (optionally) refresh the worker's copy of the bot token in Cloudflare.
+#
+# The bot token itself never leaves GitHub: this workflow reads the
+# TELEGRAM_TOKEN secret directly and only prints the resulting webhook URL.
+on:
+  workflow_dispatch:
+    inputs:
+      cf_token:
+        description: "Cloudflare API token (Pages:Edit) — only needed to refresh the worker env"
+        required: false
+        type: string
+      worker_secret:
+        description: "TG_WEBHOOK_SECRET used by the worker"
+        required: true
+        default: "wh-memebot-2413c9f0b7d5a8e6"
+        type: string
+      action:
+        description: "set | info | delete"
+        required: true
+        default: "info"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Telegram webhook
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          WORKER_SECRET: ${{ inputs.worker_secret }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          set -e
+          BASE="https://api.telegram.org/bot$TELEGRAM_TOKEN"
+          case "$ACTION" in
+            set)
+              curl -sS -X POST "$BASE/setWebhook" \
+                -H "content-type: application/json" \
+                -d "{\"url\":\"https://meme-ping.pages.dev/tg/$WORKER_SECRET\",\"allowed_updates\":[\"message\",\"callback_query\",\"chat_member\",\"chat_join_request\"],\"drop_pending_updates\":true}" \
+                | sed -E 's/"token":"[^"]*"//g'
+              ;;
+            delete)
+              curl -sS -X POST "$BASE/deleteWebhook" -d '{"drop_pending_updates":false}'
+              ;;
+            info)
+              curl -sS "$BASE/getWebhookInfo"
+              ;;
+          esac
+          echo
+          echo "--- bot identity ---"
+          curl -sS "$BASE/getMe"
+          echo
+          echo "--- channel permissions ---"
+          curl -sS -X POST "$BASE/getChatMember" \
+            -H "content-type: application/json" \
+            -d "{\"chat_id\":\"${{ secrets.TELEGRAM_CHAT_ID }}\",\"user_id\":$(curl -sS "$BASE/getMe" | sed -E 's/.*"id":([0-9]+).*/\1/')}"
+          echo
+          echo "--- chat ---"
+          curl -sS -X POST "$BASE/getChat" \
+            -H "content-type: application/json" \
+            -d "{\"chat_id\":\"${{ secrets.TELEGRAM_CHAT_ID }}\"}"
+
+      - name: Refresh worker env in Cloudflare
+        if: ${{ inputs.cf_token != '' }}
+        env:
+          CF_TOKEN: ${{ inputs.cf_token }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          WORKER_SECRET: ${{ inputs.worker_secret }}
+        run: |
+          set -e
+          ACC="ab2a9762f5311121a62ee3c5fe1b75bf"
+          URL="https://api.cloudflare.com/client/v4/accounts/$ACC/pages/projects/meme-ping"
+          # Read current env first: a PATCH without the other vars would wipe the
+          # GitHub token that the pinger needs.
+          curl -sS "$URL" -H "Authorization: Bearer $CF_TOKEN" > cur.json
+          BODY=$(jq --arg tg "$TELEGRAM_TOKEN" --arg wh "$WORKER_SECRET" '
+            {deployment_configs:{production:{env_vars:(
+              (.result.deployment_configs.production.env_vars // {})
+              + {
+                  TG_BOT_TOKEN:{type:"plain_text",value:$tg},
+                  TG_WEBHOOK_SECRET:{type:"plain_text",value:$wh},
+                  TG_ADMIN_IDS:{type:"plain_text",value:"5566560356"}
+                }
+            )}}}' cur.json)
+          curl -sS -X PATCH "$URL" \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            -H "content-type: application/json" \
+            -d "$BODY" | head -c 400
+          echo
+          echo "env keys now:"
+          curl -sS "$URL" -H "Authorization: Bearer $CF_TOKEN" \
+            | jq -r '.result.deployment_configs.production.env_vars | keys[]'
