@@ -39,6 +39,32 @@ jobs:
       - name: Wait
         run: sleep 1680
 
+      - name: Daily stats snapshot
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # One cheap API call decides whether the stats job is needed today.
+          DATE=$(TZ=Europe/Moscow date +%F)
+          curl -sS -m 20 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/contents/data/stats.jsonl" \
+            -o stats-cur.json || true
+          HAVE=$(jq -r '.content // ""' stats-cur.json | base64 -d 2>/dev/null | grep -c "$DATE" || true)
+          if [ "$HAVE" = "0" ]; then
+            curl -sS -m 20 -o /dev/null -w 'stats dispatch HTTP %{http_code}\n' \
+              -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "Content-Type: application/json" \
+              "https://api.github.com/repos/${{ github.repository }}/actions/workflows/stats.yml/dispatches" \
+              -d '{"ref":"main"}'
+          else
+            echo "stats already recorded for $DATE"
+          fi
+
       - name: Dispatch next tick
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
