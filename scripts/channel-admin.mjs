@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+// Channel administration through the Bot API.
+// Runs in Actions because api.telegram.org is blocked from the local machine.
+//
+// Actions (env ACTION):
+//   info        -> getChat + getChatMemberCount, print as JSON
+//   description -> setChatDescription (TEXT)
+//   title       -> setChatTitle (TEXT)
+//   pin         -> pinChatMessage (MESSAGE_ID, silent by default)
+//   unpin       -> unpinChatMessage (MESSAGE_ID)
+//   send        -> sendMessage (TEXT, HTML) — used for the pinned "about" post
+//   commands    -> getMyCommands / setMyCommands
+const token = process.env.TELEGRAM_TOKEN;
+const chatId = process.env.TELEGRAM_CHAT_ID;
+const action = (process.env.ACTION || "info").toLowerCase();
+const text = process.env.TEXT || "";
+const messageId = process.env.MESSAGE_ID || "";
+
+if (!token) {
+  console.error("[error] TELEGRAM_TOKEN is not set");
+  process.exit(1);
+}
+
+async function call(method, payload) {
+  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload || {}),
+    signal: AbortSignal.timeout(25000),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.ok) {
+    throw new Error(`${method} failed: HTTP ${res.status} ${data?.description || ""}`.trim());
+  }
+  return data.result;
+}
+
+(async () => {
+  switch (action) {
+    case "info": {
+      const chat = await call("getChat", { chat_id: chatId });
+      let count = null;
+      try {
+        count = await call("getChatMemberCount", { chat_id: chatId });
+      } catch {}
+      console.log(JSON.stringify({
+        id: chat.id,
+        title: chat.title,
+        username: chat.username,
+        description: chat.description || null,
+        linked_chat_id: chat.linked_chat_id || null,
+        pinned: chat.pinned_message ? chat.pinned_message.message_id : null,
+        members: count,
+      }, null, 2));
+      break;
+    }
+    case "description": {
+      await call("setChatDescription", { chat_id: chatId, description: text });
+      console.log("[ok] description updated");
+      break;
+    }
+    case "title": {
+      await call("setChatTitle", { chat_id: chatId, title: text });
+      console.log("[ok] title updated");
+      break;
+    }
+    case "pin": {
+      if (!messageId) throw new Error("MESSAGE_ID is required");
+      await call("pinChatMessage", { chat_id: chatId, message_id: Number(messageId), disable_notification: true });
+      console.log(`[ok] message ${messageId} pinned`);
+      break;
+    }
+    case "unpin": {
+      await call("unpinChatMessage", { chat_id: chatId, ...(messageId ? { message_id: Number(messageId) } : {}) });
+      console.log("[ok] unpinned");
+      break;
+    }
+    case "send": {
+      if (!text.trim()) throw new Error("TEXT is required");
+      const msg = await call("sendMessage", {
+        chat_id: chatId,
+        text,
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+      });
+      console.log(`[ok] sent message ${msg.message_id}`);
+      break;
+    }
+    case "commands": {
+      const cmds = await call("getMyCommands", {});
+      console.log(JSON.stringify(cmds, null, 2));
+      break;
+    }
+    default:
+      throw new Error(`unknown ACTION: ${action}`);
+  }
+})().catch((err) => {
+  console.error("[error] " + err.message);
+  process.exit(1);
+});
