@@ -40,6 +40,10 @@ const args = Object.fromEntries(
 const BATCH = Number(args.batch || 12);
 const CONCURRENCY = Number(args.concurrency || 4);
 const LIMIT = args.limit ? Number(args.limit) : Infinity;
+// Stop between batches instead of being killed mid-write. A run that ends on
+// its own leaves a consistent file and a clear "rerun to continue" line.
+const BUDGET_MIN = Number(args.budget || 0);
+const DEADLINE = BUDGET_MIN ? Date.now() + BUDGET_MIN * 60 * 1000 : Infinity;
 
 const SYSTEM = `Ты редактор юмористического Telegram-канала «Анекдотыч». Тебе дают анекдоты из архива anekdot.ru. Реши по каждому, годится ли он для канала.
 
@@ -125,6 +129,10 @@ for (let i = 0; i < todo.length; i += BATCH) batches.push(todo.slice(i, i + BATC
 
 let done = 0;
 for (let i = 0; i < batches.length; i += CONCURRENCY) {
+  if (Date.now() > DEADLINE) {
+    console.log(`[stop] time budget spent after ${done}/${todo.length}; rerun to continue`);
+    break;
+  }
   const group = batches.slice(i, i + CONCURRENCY);
   const results = await Promise.all(group.map((b) => classify(b).catch(() => null)));
   group.forEach((batch, gi) => {
