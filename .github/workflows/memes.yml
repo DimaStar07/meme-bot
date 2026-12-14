@@ -1,0 +1,61 @@
+name: memes
+# Daily maintenance of the picture pool:
+#   1. collect new memes from the anekdot.ru "без политики" + "без эротики" feeds;
+#   2. OCR the captions baked into the pictures (tesseract, rus);
+#   3. classify every new meme (ok / complaint / actuality / erotica);
+#   4. commit data/memes/pool.json.
+# Dispatched by tick.yml once per Moscow date, or by hand.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: memes
+  cancel-in-progress: false
+
+jobs:
+  memes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install tesseract
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-rus >/dev/null
+
+      - name: Collect memes
+        run: |
+          # The flagged feeds carry ~2 days. The archive is walked one calendar
+          # month at a time, so the pool fills in a few weeks without a long job.
+          MONTH=$(TZ=Europe/Moscow date +%-m)
+          node scripts/collect-memes.mjs --archive --months=$MONTH
+
+      - name: OCR captions
+        run: node scripts/ocr-memes.mjs --limit=120
+
+      - name: Classify memes
+        env:
+          ZAI_KEY: ${{ secrets.ZAI_KEY }}
+        run: |
+          if [ -z "$ZAI_KEY" ]; then echo "ZAI_KEY is not set, memes stay unclassified"; exit 0; fi
+          node scripts/classify-memes.mjs --batch=10 --limit=120
+
+      - name: Commit
+        run: |
+          rm -rf data/memes/tmp
+          git config user.name "meme-bot"
+          git config user.email "meme-bot@users.noreply.github.com"
+          git add data/memes/pool.json
+          git diff --staged --quiet || git commit -m "chore: memes pool"
+          git pull --rebase origin main || true
+          git push origin main
