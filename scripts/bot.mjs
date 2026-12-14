@@ -294,11 +294,12 @@ export function loadPool() {
       score: Number(j.plus) || 0,
       source: "pool",
       link: j.url || `https://www.anekdot.ru/id/${j.id}/`,
-      verdict: (verdicts[String(j.id)] || {}).verdict || "ok",
+      verdict: (verdicts[String(j.id)] || {}).verdict || "unknown",
     }))
-    // Unknown verdicts are unclassified jokes, not rejects: they still pass,
-    // otherwise a partially classified pool would silently run dry.
-    .filter((j) => j.verdict === "ok" || j.verdict === "unknown");
+    // Only an explicit "ok" is postable. New pool entries are "unknown" until
+    // scripts/classify-pool.mjs has read them: defaulting to "ok" would push
+    // hundreds of unread jokes straight into the channel.
+    .filter((j) => j.verdict === "ok");
   return poolCache;
 }
 
