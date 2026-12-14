@@ -44,12 +44,12 @@ jobs:
 
       - name: Collect memes
         run: |
-          if [ "${{ inputs.archive }}" = "all" ]; then
-            node scripts/collect-memes.mjs --archive
-          else
-            MONTH=$(TZ=Europe/Moscow date +%-m)
-            node scripts/collect-memes.mjs --archive --months=$MONTH
-          fi
+          case "${{ inputs.archive }}" in
+            all)   node scripts/collect-memes.mjs --archive ;;
+            none)  node scripts/collect-memes.mjs --min-votes=3 ;;
+            *)     MONTH=$(TZ=Europe/Moscow date +%-m)
+                   node scripts/collect-memes.mjs --archive --months=$MONTH ;;
+          esac
 
       - name: OCR captions
         run: node scripts/ocr-memes.mjs --limit=400
