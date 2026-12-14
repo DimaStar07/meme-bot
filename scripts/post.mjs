@@ -13,6 +13,7 @@ import { execFileSync } from "node:child_process";
 import {
   advanceCycle,
   applyPost,
+  buildMeme,
   buildPoolDigest,
   buildPoolJoke,
   loadState,
@@ -113,10 +114,16 @@ async function ensureConfig(token, chatId) {
 }
 
 async function buildForStep(state) {
-  const step = state.cycle % 2;
-  log(`[info] cycle=${state.cycle} step=${["digest", "joke"][step]}`);
-  // Offline curated pool only: live anekdot.ru jokes are mostly weak and the
-  // AI step produced jokes nobody laughed at. The pool is rated best-of.
+  const step = state.cycle % 3;
+  log(`[info] cycle=${state.cycle} step=${["digest", "joke", "meme"][step]}`);
+  // Two text posts, then one picture. A meme never replaces the digest slot:
+  // a channel of only pictures loses the jokes, and vice versa.
+  if (step === 2) {
+    const meme = buildMeme(state);
+    if (meme) return meme;
+    log("[warn] no meme available, falling back to a joke");
+    return buildPoolJoke(state);
+  }
   return step === 0 ? buildPoolDigest(state) : buildPoolJoke(state);
 }
 
@@ -129,7 +136,7 @@ function retryOrAdvance(state, reason) {
     log(`[warn] ${reason}; attempt ${state.attempts}/${MAX_ATTEMPTS}, will retry next run`);
   }
   saveState(state);
-  commitState(`chore: state.json after skipped ${["digest", "joke"][state.cycle % 2]} step`);
+  commitState(`chore: state.json after skipped step ${state.cycle % 3}`);
 }
 
 // Two runs can be started close together (manual dispatch + cron). Both check
@@ -201,7 +208,7 @@ async function main() {
     return;
   }
 
-  log(`[info] sending ${post.kind} post, ${post.text.length} chars`);
+  log(`[info] sending ${post.kind} post, ${post.photo ? post.photo : post.text.length + " chars"}`);
   let sendErr = null;
   try {
     await sendTelegram(token, chatId, post);
