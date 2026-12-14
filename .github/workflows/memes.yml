@@ -1,12 +1,21 @@
 name: memes
 # Daily maintenance of the picture pool:
-#   1. collect new memes from the anekdot.ru "без политики" + "без эротики" feeds;
+#   1. collect memes (flagged "без политики" + "без эротики" feeds);
 #   2. OCR the captions baked into the pictures (tesseract, rus);
 #   3. classify every new meme (ok / complaint / actuality / erotica);
 #   4. commit data/memes/pool.json.
-# Dispatched by tick.yml once per Moscow date, or by hand.
+#
+# Without inputs it takes the current Moscow month of the "best of past years"
+# archive, so the pool fills in a couple of weeks without a long job. With
+# `archive: all` it walks every calendar day (a few thousand pictures, ~10 min).
 on:
   workflow_dispatch:
+    inputs:
+      archive:
+        description: "Current month of the archive | all (full walk)"
+        required: false
+        default: "month"
+        type: string
 
 permissions:
   contents: write
@@ -18,7 +27,7 @@ concurrency:
 jobs:
   memes:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,20 +44,27 @@ jobs:
 
       - name: Collect memes
         run: |
-          # The flagged feeds carry ~2 days. The archive is walked one calendar
-          # month at a time, so the pool fills in a few weeks without a long job.
-          MONTH=$(TZ=Europe/Moscow date +%-m)
-          node scripts/collect-memes.mjs --archive --months=$MONTH
+          if [ "${{ inputs.archive }}" = "all" ]; then
+            node scripts/collect-memes.mjs --archive
+          else
+            MONTH=$(TZ=Europe/Moscow date +%-m)
+            node scripts/collect-memes.mjs --archive --months=$MONTH
+          fi
 
       - name: OCR captions
-        run: node scripts/ocr-memes.mjs --limit=120
+        run: node scripts/ocr-memes.mjs --limit=400
 
       - name: Classify memes
         env:
-          ZAI_KEY: ${{ secrets.ZAI_KEY }}
+          # Stored as a repository *variable*, not a secret: this account's
+          # secrets API returns a broken public key, so a secret PUT fails.
+          # The repo is private and nothing echoes the value.
+          ZAI_KEY: ${{ vars.ZAI_KEY }}
         run: |
-          if [ -z "$ZAI_KEY" ]; then echo "ZAI_KEY is not set, memes stay unclassified"; exit 0; fi
-          node scripts/classify-memes.mjs --batch=10 --limit=120
+          if [ -z "$ZAI_KEY" ]; then
+            echo "ZAI_KEY is not set: only the keyword and textless rules run"
+          fi
+          node scripts/classify-memes.mjs --batch=10 --limit=400
 
       - name: Commit
         run: |
