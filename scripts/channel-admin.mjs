@@ -112,13 +112,13 @@ async function call(method, payload) {
       break;
     }
     case "meme": {
-      // Probe: proves sendPhoto accepts anekdot.ru URLs. The meme is recorded
-      // nowhere, so remove this post by hand if it goes out during a test.
-      const { loadMemes } = await import("./bot.mjs");
+      // Probe: proves the multipart sendPhoto path works. The meme is recorded
+      // nowhere, so delete this post by hand if it goes out during a test.
+      const { loadMemes, sendTelegram } = await import("./bot.mjs");
       const memes = loadMemes();
       if (memes.length === 0) throw new Error("no approved memes in data/memes/pool.json");
       const [m] = memes;
-      const msg = await call("sendPhoto", { chat_id: chatId, photo: m.img });
+      const msg = await sendTelegram(token, chatId, { photo: m.img });
       console.log(`[ok] meme ${m.id} sent as message ${msg.message_id} (${m.votes} votes)`);
       break;
     }
