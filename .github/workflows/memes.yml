@@ -52,7 +52,7 @@ jobs:
           esac
 
       - name: OCR captions
-        run: node scripts/ocr-memes.mjs --limit=400
+        run: node scripts/ocr-memes.mjs --limit=1500
 
       - name: Classify memes
         env:
@@ -64,7 +64,11 @@ jobs:
           if [ -z "$ZAI_KEY" ]; then
             echo "ZAI_KEY is not set: only the keyword and textless rules run"
           fi
-          node scripts/classify-memes.mjs --batch=10 --limit=400
+          # Two passes: the job's hour is the real budget, so spend it on
+          # classification instead of idling. Each pass stops on its own.
+          node scripts/classify-memes.mjs --batch=10 --budget=12
+          node scripts/classify-memes.mjs --batch=10 --budget=12
+          node scripts/classify-memes.mjs --batch=10 --budget=12
 
       - name: Commit
         run: |
