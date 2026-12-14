@@ -176,6 +176,15 @@ for (const m of pool) {
   }
 }
 
+// Retroactive: an `ok` given to a captionless picture before this rule existed
+// is exactly the husky-puppies case, so it must not survive it.
+for (const m of pool) {
+  if (m.verdict === "ok" && (!m.text || m.text.trim().length < 8)) {
+    m.verdict = "not_a_joke";
+    m.reason = `без подписи, голоса ${m.votes} — проверить нечего (повторный отсев)`;
+  }
+}
+
 // Re-check: the first version of the prompt let "touchy photo" and "things were
 // better back then" through as jokes. RECLASSIFY=1 reopens every `ok` that was
 // given by that old prompt — and only those: the `rechecked` flag makes sure a
@@ -209,18 +218,14 @@ for (const m of candidates) {
 candidates = candidates.filter((m) => m.verdict === "unknown");
 console.log(`[start] ${candidates.length} memes to classify`);
 
-// Textless pictures: votes are the only signal, and only for pictures from the
-// flagged feeds. An archive picture with no recognised caption cannot be
-// screened at all, so it is dropped rather than guessed at.
+// Textless pictures are dropped, even from the flagged feeds. Votes only say the
+// picture was popular, not that it is a joke: a photo of husky puppies from the
+// "no politics, no erotica" feed got 160 votes and was posted as a meme. A
+// classifier that reads captions cannot judge a picture it has no words for.
 const textless = candidates.filter((m) => !m.text || m.text.length < 8);
 for (const m of textless) {
-  if (m.trusted && m.votes >= 25) {
-    m.verdict = "ok";
-    m.reason = "картинка без текста из отфильтрованной ленты";
-  } else {
-    m.verdict = "actuality";
-    m.reason = m.trusted ? `без текста, мало голосов (${m.votes})` : "без текста, источник без фильтра";
-  }
+  m.verdict = "not_a_joke";
+  m.reason = m.trusted ? `без подписи, голоса ${m.votes} — проверить нечего` : "без текста, источник без фильтра";
 }
 
 // A short OCR result ("Годы спустя", "Мик") is a picture whose joke is visual.
