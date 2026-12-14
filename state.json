@@ -1,17 +1,8 @@
 {
-  "cycle": 2,
+  "cycle": 0,
   "attempts": 0,
-  "pending": {
-    "kind": "meme",
-    "photo": "https://www.anekdot.ru/i/caricatures/normal/22/9/25/tixij-chas-vsyo_25428.jpg",
-    "caption": "",
-    "ids": [],
-    "memeIds": [
-      "1352121"
-    ],
-    "hashes": []
-  },
-  "pending_kind": "meme",
+  "pending": null,
+  "pending_kind": null,
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -157,7 +148,8 @@
     "936393"
   ],
   "published_meme_ids": [
-    "1654150"
+    "1654150",
+    "1352121"
   ],
   "sent_hashes": [
     "8304ab2af1f720b637196b7d",
@@ -303,5 +295,5 @@
     "0f81de13bf0255406ad86664",
     "23f4dd635c2baa050a6f360f"
   ],
-  "updated_at": "2026-12-14T09:53:58.809Z"
+  "updated_at": "2026-12-14T09:54:02.138Z"
 }
