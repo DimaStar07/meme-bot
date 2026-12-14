@@ -138,6 +138,29 @@ async function classify(batch) {
   throw lastErr;
 }
 
+// Emotional bait is the hardest failure to catch: "a poor child feeds a kitten"
+// got through the model as "unreadable text, probably fine". Words that promise
+// pity, tenderness or a lesson are not a joke, whatever the picture shows.
+// Declared before the screening loop below uses it.
+const TEARJERKER = [
+  /тот,?\s+у\s+кого\s+мало/i,
+  /гораздо\s+больше/i,
+  /до\s+слёз|до\s+слез/i,
+  /мурашки/i,
+  /не\s+оставайтесь\s+равнодушными/i,
+  /берегите\s+(?:близких|животных|себя)/i,
+  /самое\s+ценное/i,
+  /спас(?:ает|ают|ение)\b/i,
+  /низкий\s+поклон/i,
+  /просто\s+добрый/i,
+  /а\s+вы\s+бы\s+смогли/i,
+];
+
+function isTearjerker(text) {
+  if (!text) return false;
+  return TEARJERKER.some((re) => re.test(text));
+}
+
 const pool = JSON.parse(readFileSync(POOL, "utf8").replace(/^\uFEFF/, ""));
 
 // Re-screen everything already marked "ok" against the wider caption blocklist:
@@ -147,16 +170,22 @@ for (const m of pool) {
     m.verdict = "complaint";
     m.reason = "политика в тексте картинки (повторный отсев)";
   }
+  if (m.verdict === "ok" && isTearjerker(m.text)) {
+    m.verdict = "not_a_joke";
+    m.reason = "слёзовыжималка, а не шутка (повторный отсев)";
+  }
 }
 
 // Re-check: the first version of the prompt let "touchy photo" and "things were
-// better back then" through as jokes. Those are exactly what RECLASSIFY_FROM
-// lists: every ok given by the old prompt has to be judged again.
+// better back then" through as jokes. RECLASSIFY=1 reopens every `ok` that was
+// given by that old prompt — and only those: the `rechecked` flag makes sure a
+// second run does not reopen the memes the first run already judged again
+// (that loop was silently throwing away hours of work).
 const RECLASSIFY = process.env.RECLASSIFY === "1";
 if (RECLASSIFY) {
   let n = 0;
   for (const m of pool) {
-    if (m.verdict === "ok") {
+    if (m.verdict === "ok" && !m.rechecked) {
       m.verdict = "unknown";
       m.reason = "перепроверка новым критерием";
       n++;
@@ -172,6 +201,9 @@ for (const m of candidates) {
   if (m.text && isBlockedCaption(m.text)) {
     m.verdict = "complaint";
     m.reason = "политика в тексте картинки";
+  } else if (isTearjerker(m.text)) {
+    m.verdict = "not_a_joke";
+    m.reason = "слёзовыжималка по ключевым словам";
   }
 }
 candidates = candidates.filter((m) => m.verdict === "unknown");
@@ -232,6 +264,7 @@ for (let i = 0; i < batches.length; i += 3) {
           ? v.verdict
           : "unknown";
         m.reason = String(v.reason || "").slice(0, 120);
+        m.rechecked = true;
       } else {
         m.verdict = "unknown";
         m.reason = "model omitted this id";
