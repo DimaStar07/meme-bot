@@ -1,0 +1,22 @@
+name: ocr-probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: tesseract
+        run: |
+          which tesseract || true
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-rus >/dev/null
+          tesseract --version | head -3
+          tesseract --list-langs
+      - name: ocr a real meme
+        run: |
+          curl -sSL -A 'Mozilla/5.0' -e 'https://www.anekdot.ru/' \
+            -o /tmp/m.png 'https://www.anekdot.ru/i/caricatures/normal/26/12/9/1796841938.png'
+          file /tmp/m.png
+          tesseract /tmp/m.png - -l rus 2>/dev/null | head -20
