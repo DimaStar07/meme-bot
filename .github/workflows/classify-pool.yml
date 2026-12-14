@@ -1,0 +1,47 @@
+name: classify-pool
+# Continue the genre labelling of data/pool.json (ok / complaint / actuality).
+# Resumable: every run skips ids already present in data/pool-filter.json.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "How many jokes to label this run"
+        required: false
+        default: "2000"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: classify-pool
+  cancel-in-progress: false
+
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Classify
+        env:
+          ZAI_KEY: ${{ vars.ZAI_KEY }}
+        run: |
+          if [ -z "$ZAI_KEY" ]; then echo "ZAI_KEY is not set"; exit 1; fi
+          node scripts/classify-pool.mjs --batch=10 --concurrency=5 --limit=${{ inputs.limit }}
+
+      - name: Commit
+        run: |
+          git config user.name "meme-bot"
+          git config user.email "meme-bot@users.noreply.github.com"
+          git add data/pool-filter.json
+          git diff --staged --quiet || git commit -m "chore: pool classification"
+          git pull --rebase origin main || true
+          git push origin main
