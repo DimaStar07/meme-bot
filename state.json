@@ -1,8 +1,17 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "https://www.anekdot.ru/i/caricatures/normal/19/8/18/1566151569.jpg",
+    "caption": "",
+    "ids": [],
+    "memeIds": [
+      "1038983"
+    ],
+    "hashes": []
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -303,5 +312,5 @@
     "db72485b5fe10202a1e92303",
     "5e6779c47dc1f588b378e617"
   ],
-  "updated_at": "2026-12-14T10:50:08.153Z"
+  "updated_at": "2026-12-14T11:18:16.716Z"
 }
