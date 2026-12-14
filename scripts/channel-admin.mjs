@@ -12,6 +12,7 @@
 //   commands    -> getMyCommands / setMyCommands
 //   stats       -> getChatMemberCount + basic counters, JSON
 //   showcase    -> post brand/pinned.md and pin it (scripts/showcase.mjs)
+//   meme        -> send the best unused-in-test approved meme (sendPhoto probe)
 const token = process.env.TELEGRAM_TOKEN;
 const chatId = process.env.TELEGRAM_CHAT_ID;
 const action = (process.env.ACTION || "info").toLowerCase();
@@ -108,6 +109,17 @@ async function call(method, payload) {
         env: process.env,
       });
       if (r.status !== 0) throw new Error("showcase failed");
+      break;
+    }
+    case "meme": {
+      // Probe: proves sendPhoto accepts anekdot.ru URLs. The meme is recorded
+      // nowhere, so remove this post by hand if it goes out during a test.
+      const { loadMemes } = await import("./bot.mjs");
+      const memes = loadMemes();
+      if (memes.length === 0) throw new Error("no approved memes in data/memes/pool.json");
+      const [m] = memes;
+      const msg = await call("sendPhoto", { chat_id: chatId, photo: m.img });
+      console.log(`[ok] meme ${m.id} sent as message ${msg.message_id} (${m.votes} votes)`);
       break;
     }
     default:
