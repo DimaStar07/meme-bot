@@ -22,6 +22,45 @@ const POOL = join(ROOT, "data", "memes", "pool.json");
 const KEY = process.env.ZAI_KEY || "";
 const HAVE_MODEL = Boolean(KEY);
 
+// Captions need a wider blocklist than jokes: a picture of a joke usually has
+// no character, so "the state/budget/church is bad" reads as a complaint even
+// when it is dressed as a punchline.
+const MEME_BLOCK = [
+  /государств/i,
+  /чиновник/i,
+  /бюджет/i,
+  /налог/i,
+  /пенси/i,
+  /льгот/i,
+  /тариф/i,
+  /жкх/i,
+  /церков/i,
+  /\bрпц\b/i,
+  /патриарх/i,
+  /оппозиц/i,
+  /санкц/i,
+  /мобилизац/i,
+  /депутат/i,
+  // Real events: a picture with a news caption reads as a news post, not a joke.
+  /теракт/i,
+  /11 сентября/i,
+  /\bwtc\b/i,
+  /башни-близнец/i,
+  /обстрел/i,
+  /бойн/i,
+  /голодомор/i,
+  /чернобыл/i,
+  /ковид|covid/i,
+  /локдаун/i,
+  /\bсво\b/i,
+];
+
+function isBlockedCaption(text) {
+  if (!text) return false;
+  if (isPolitical(text)) return true;
+  return MEME_BLOCK.some((re) => re.test(text));
+}
+
 const args = Object.fromEntries(
   process.argv.slice(2).map((a) => {
     const [k, v] = a.replace(/^--/, "").split("=");
@@ -88,11 +127,21 @@ async function classify(batch) {
 }
 
 const pool = JSON.parse(readFileSync(POOL, "utf8").replace(/^\uFEFF/, ""));
+
+// Re-screen everything already marked "ok" against the wider caption blocklist:
+// a verdict given before this rule existed must not survive it.
+for (const m of pool) {
+  if (m.verdict === "ok" && m.text && isBlockedCaption(m.text)) {
+    m.verdict = "complaint";
+    m.reason = "политика в тексте картинки (повторный отсев)";
+  }
+}
+
 let candidates = pool.filter((m) => m.verdict === "unknown" && m.ocr_done);
 
 // Pass 1: keyword screen. Anything political in the caption never reaches the model.
 for (const m of candidates) {
-  if (m.text && isPolitical(m.text)) {
+  if (m.text && isBlockedCaption(m.text)) {
     m.verdict = "complaint";
     m.reason = "политика в тексте картинки";
   }
@@ -114,23 +163,23 @@ for (const m of textless) {
   }
 }
 
-// No model key: decide by votes. Everything political was already removed above.
-if (!HAVE_MODEL) {
-  const rest = candidates.filter((m) => m.verdict === "unknown");
-  for (const m of rest) {
-    const min = m.trusted ? 8 : 20;
-    if (m.votes >= min) {
-      m.verdict = "ok";
-      m.reason = `без модели: ${m.votes} голосов`;
-    } else {
-      m.verdict = "actuality";
-      m.reason = `без модели: мало голосов (${m.votes})`;
-    }
+// A short OCR result ("Годы спустя", "Мик") is a picture whose joke is visual.
+// For an archive meme that is unscreenable, so it needs more text to qualify.
+for (const m of candidates) {
+  if (m.verdict === "unknown" && !m.trusted && m.text && m.text.length < 25) {
+    m.verdict = "actuality";
+    m.reason = "слишком мало текста для проверки";
   }
+}
+
+// No model key: leave everything untouched (still "unknown", still not postable).
+// Guessing by votes alone let a news picture through once already; a meme pool
+// that waits for a real classification is better than a channel full of misses.
+if (!HAVE_MODEL) {
   writeFileSync(POOL, JSON.stringify(pool, null, 1) + "\n", "utf8");
   const stats = {};
   for (const m of pool) stats[m.verdict || "unknown"] = (stats[m.verdict || "unknown"] || 0) + 1;
-  console.log(`[done, no model] ${JSON.stringify(stats)}`);
+  console.log(`[done, no model: textless/vote rules only] ${JSON.stringify(stats)}`);
   process.exit(0);
 }
 
