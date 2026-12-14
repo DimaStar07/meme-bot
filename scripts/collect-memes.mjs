@@ -1,22 +1,24 @@
 // Collect picture memes from anekdot.ru into data/memes/pool.json.
 //
-// Source: the intersection of two anekdot.ru feeds that already carry the
-// site's own moderation flags:
-//   /last/mem_non_burning/   — "без политики"
-//   /last/mem_non_erotica/   — "без эротики"
-// A meme that is in both is neither current politics nor erotica, which is
-// exactly the channel's rule. This is deliberately NOT the "best of past years"
-// archives: those pages have no flags, and sorting politics out of them by eye
-// is not something a script can do.
+// Two sources with different trust levels:
 //
-// The feeds only show the last couple of days, so the list has to be collected
-// repeatedly (tick.yml dispatches this once a day). Records accumulate by id.
+//   A. flagged feeds (trusted: true)
+//      /last/mem_non_burning/  — the site's own "без политики" flag
+//      /last/mem_non_erotica/  — "без эротики"
+//      A meme present in BOTH is already screened by anekdot.ru's moderators.
+//      These feeds only show a couple of days, so this source keeps dripping.
 //
-// Output: data/memes/pool.json  [{ id, img, votes, w, h, text, verdict }]
-//   text    — OCR of the picture, filled locally by tools/ocr-batch.ps1
-//   verdict — ok | complaint | actuality | unknown (scripts/classify-memes.mjs)
+//   B. "best of this day in past years" archive (trusted: false)
+//      /best/mem/<MMDD>/ — ~6 top memes per calendar day across 2019-2026,
+//      so 366 pages give a few thousand pictures. No flags, which is why
+//      a textless picture from here is never posted: OCR is the only screen.
 //
-// Usage: node scripts/collect-memes.mjs [--min-votes=3]
+// Records accumulate by id and are never dropped. `verdict` stays "unknown"
+// until scripts/classify-memes.mjs has read the record.
+//
+// Output: data/memes/pool.json [{ id, img, votes, w, h, text, trusted, verdict }]
+//
+// Usage: node scripts/collect-memes.mjs [--min-votes=3] [--archive] [--months=1,2]
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +34,8 @@ const args = Object.fromEntries(
   })
 );
 const MIN_VOTES = Number(args["min-votes"] || 3);
+const WITH_ARCHIVE = Boolean(args.archive);
+const MONTHS = args.months ? String(args.months).split(",").map(Number) : null;
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
@@ -56,23 +60,75 @@ function parse(html) {
   return items;
 }
 
+function daysOfYear() {
+  const out = [];
+  for (let m = 1; m <= 12; m++) {
+    for (let d = 1; d <= 31; d++) {
+      const dt = new Date(Date.UTC(2024, m - 1, d)); // leap year covers 02-29
+      if (dt.getUTCMonth() !== m - 1) continue;
+      out.push(String(m).padStart(2, "0") + String(d).padStart(2, "0"));
+    }
+  }
+  return out;
+}
+
 mkdirSync(DIR, { recursive: true });
 const pool = existsSync(POOL) ? JSON.parse(readFileSync(POOL, "utf8").replace(/^\uFEFF/, "")) : [];
 const byId = new Map(pool.map((m) => [String(m.id), m]));
 
-const [safe, clean] = await Promise.all([
-  page("https://www.anekdot.ru/last/mem_non_burning/"),
-  page("https://www.anekdot.ru/last/mem_non_erotica/"),
-]);
-const a = parse(safe);
-const b = new Set(parse(clean).map((m) => m.id));
-const both = a.filter((m) => b.has(m.id) && m.votes >= MIN_VOTES);
+function add(m, trusted) {
+  const old = byId.get(m.id);
+  if (old) {
+    // A meme first seen in the un-flagged archive becomes trusted once the
+    // flagged feed also carries it.
+    if (trusted) old.trusted = true;
+    if (!old.img) old.img = m.img;
+    return 0;
+  }
+  byId.set(m.id, { ...m, text: "", trusted, verdict: "unknown" });
+  return 1;
+}
 
+// --- A. flagged feeds -----------------------------------------------------
 let added = 0;
-for (const m of both) {
-  if (byId.has(m.id)) continue;
-  byId.set(m.id, { ...m, text: "", verdict: "unknown" });
-  added++;
+let flaggedCandidates = 0;
+try {
+  const [safe, clean] = await Promise.all([
+    page("https://www.anekdot.ru/last/mem_non_burning/"),
+    page("https://www.anekdot.ru/last/mem_non_erotica/"),
+  ]);
+  const a = parse(safe);
+  const b = new Set(parse(clean).map((m) => m.id));
+  const both = a.filter((m) => b.has(m.id) && m.votes >= MIN_VOTES);
+  flaggedCandidates = both.length;
+  for (const m of both) added += add(m, true);
+} catch (err) {
+  console.log(`[warn] flagged feeds: ${err.message}`);
+}
+
+// --- B. best-of-past-years archive ---------------------------------------
+let archivePages = 0;
+let archiveFound = 0;
+if (WITH_ARCHIVE) {
+  const days = daysOfYear().filter((dd) => !MONTHS || MONTHS.includes(Number(dd.slice(0, 2))));
+  for (const dd of days) {
+    let items;
+    try {
+      items = parse(await page(`https://www.anekdot.ru/best/mem/${dd}/`));
+    } catch (err) {
+      console.log(`[warn] archive ${dd}: ${err.message}`);
+      continue;
+    }
+    archivePages++;
+    const fresh = items.filter((m) => m.votes >= MIN_VOTES);
+    archiveFound += fresh.length;
+    for (const m of fresh) added += add(m, false);
+    await new Promise((r) => setTimeout(r, 200));
+    if (archivePages % 40 === 0) {
+      writeFileSync(POOL, JSON.stringify([...byId.values()].sort((x, y) => y.votes - x.votes), null, 1) + "\n", "utf8");
+      console.log(`[progress] ${archivePages}/${days.length} archive pages, ${byId.size} memes`);
+    }
+  }
 }
 
 const all = [...byId.values()].sort((x, y) => y.votes - x.votes);
@@ -81,5 +137,6 @@ writeFileSync(POOL, JSON.stringify(all, null, 1) + "\n", "utf8");
 const stats = {};
 for (const m of all) stats[m.verdict || "unknown"] = (stats[m.verdict || "unknown"] || 0) + 1;
 console.log(
-  `[ok] memes pool: ${all.length} (+${added} new from ${both.length} candidates). verdicts ${JSON.stringify(stats)}`
+  `[ok] memes pool: ${all.length} (+${added}); flagged feed ${flaggedCandidates} candidates, ` +
+    `archive ${archivePages} pages / ${archiveFound} items. verdicts ${JSON.stringify(stats)}`
 );
