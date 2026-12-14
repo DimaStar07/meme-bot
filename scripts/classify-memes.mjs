@@ -69,22 +69,34 @@ const args = Object.fromEntries(
 );
 const BATCH = Number(args.batch || 10);
 const LIMIT = args.limit ? Number(args.limit) : Infinity;
+// A run has to stop on its own: a killed process loses the last unwritten batch
+// and, worse, leaves the operator unsure whether the work landed. The deadline
+// is checked between batches, so a run always ends with a consistent file.
+const BUDGET_MIN = Number(args.budget || 0);
+const DEADLINE = BUDGET_MIN ? Date.now() + BUDGET_MIN * 60 * 1000 : Infinity;
 
 const SYSTEM = `Ты редактор юмористического Telegram-канала «Анекдотыч». Тебе дают распознанный текст с картинок-мемов. Реши, годится ли мем для канала.
 
+ГЛАВНЫЙ ВОПРОС: в картинке есть ШУТКА — неожиданный поворот, панчлайн, абсурд, игра слов? Если убрать картинку, шутка останется? Если нет — это не мем для канала.
+
 ГОДИТСЯ (verdict "ok"):
-- бытовые, животные, работа, семья, абсурд, чёрный юмор, мат, пошлость, национальные стереотипы;
-- реальные люди и политики КАК ПЕРСОНАЖИ картинки;
-- просто смешная ситуация на картинке.
+- бытовые ситуации, животные, работа, семья, отношения — с комической развязкой;
+- абсурд, нелепость, игра слов, чёрный юмор, мат, пошлость, национальные стереотипы;
+- реальные люди и политики КАК ПЕРСОНАЖИ шутки;
+- смешная ситуация, которую видно на картинке.
 
 НЕ ГОДИТСЯ:
-- "complaint" — жалоба на политику/законы/коррупцию/церковь/бюджет без комической развязки;
-- "actuality" — пересказ реальной новости (СВО, обстрелы, санкции, мобилизация, выборы, конкретные события);
-- текст на картинке неразборчив или пустой — тогда "ok" только если это явно картинка-шутка.
-- эротика и обнажёнка — "erotica".
+- "not_a_joke" — картинка трогательная, грустная или просто красивая (спасение, катастрофа, добрый поступок, «до слёз»): это вызывает умиление или жалость, а не смех;
+- "not_a_joke" — ворчание «раньше было лучше», «современная эстрада/молодёжь/нравы ужасны» без панчлайна;
+- "not_a_joke" — просто утверждение, факт, цитата, скриншот переписки без шутки;
+- "complaint" — жалоба на политику/законы/коррупцию/церковь/бюджет/чиновников;
+- "actuality" — пересказ реальной новости (СВО, обстрелы, санкции, мобилизация, выборы, теракты, конкретные события);
+- "erotica" — эротика и обнажёнка.
+
+Сомневаешься — ставь "not_a_joke". Лучше пропустить спорный мем, чем опубликовать несмешное.
 
 Ответ — строго JSON-массив, без текста вокруг:
-[{"id":"<id>","verdict":"ok|complaint|actuality|erotica","reason":"<до 10 слов по-русски>"}]`;
+[{"id":"<id>","verdict":"ok|not_a_joke|complaint|actuality|erotica","reason":"<до 10 слов по-русски>"}]`;
 
 async function classify(batch) {
   const list = batch
@@ -137,6 +149,22 @@ for (const m of pool) {
   }
 }
 
+// Re-check: the first version of the prompt let "touchy photo" and "things were
+// better back then" through as jokes. Those are exactly what RECLASSIFY_FROM
+// lists: every ok given by the old prompt has to be judged again.
+const RECLASSIFY = process.env.RECLASSIFY === "1";
+if (RECLASSIFY) {
+  let n = 0;
+  for (const m of pool) {
+    if (m.verdict === "ok") {
+      m.verdict = "unknown";
+      m.reason = "перепроверка новым критерием";
+      n++;
+    }
+  }
+  console.log(`[reclassify] reopened ${n} memes`);
+}
+
 let candidates = pool.filter((m) => m.verdict === "unknown" && m.ocr_done);
 
 // Pass 1: keyword screen. Anything political in the caption never reaches the model.
@@ -154,7 +182,7 @@ console.log(`[start] ${candidates.length} memes to classify`);
 // screened at all, so it is dropped rather than guessed at.
 const textless = candidates.filter((m) => !m.text || m.text.length < 8);
 for (const m of textless) {
-  if (m.trusted && m.votes >= 10) {
+  if (m.trusted && m.votes >= 25) {
     m.verdict = "ok";
     m.reason = "картинка без текста из отфильтрованной ленты";
   } else {
@@ -189,6 +217,10 @@ for (let i = 0; i < todo.length; i += BATCH) batches.push(todo.slice(i, i + BATC
 
 let done = 0;
 for (let i = 0; i < batches.length; i += 3) {
+  if (Date.now() > DEADLINE) {
+    console.log(`[stop] time budget spent after ${done}/${todo.length}; rerun to continue`);
+    break;
+  }
   const group = batches.slice(i, i + 3);
   const results = await Promise.all(group.map((b) => classify(b).catch(() => null)));
   group.forEach((batch, gi) => {
@@ -196,7 +228,9 @@ for (let i = 0; i < batches.length; i += 3) {
     for (const m of batch) {
       const v = verdicts && verdicts.find((x) => String(x.id) === String(m.id));
       if (v) {
-        m.verdict = ["ok", "complaint", "actuality", "erotica"].includes(v.verdict) ? v.verdict : "unknown";
+        m.verdict = ["ok", "not_a_joke", "complaint", "actuality", "erotica"].includes(v.verdict)
+          ? v.verdict
+          : "unknown";
         m.reason = String(v.reason || "").slice(0, 120);
       } else {
         m.verdict = "unknown";
