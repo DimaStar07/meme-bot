@@ -558,19 +558,36 @@ export function applyPost(state, post) {
 
 // Returns the Telegram error with .status so callers can tell config errors
 // (401/403/404 bad token, 400 bad chat) from network failures.
+// Telegram's own fetcher cannot pull anekdot.ru pictures (it gets a 400
+// "failed to get HTTP URL content"), so a photo is downloaded here and posted
+// as multipart. Node's global FormData/Blob handle that without dependencies.
+async function photoForm(post) {
+  const res = await fetch(post.photo, {
+    headers: { "user-agent": "Mozilla/5.0", referer: "https://www.anekdot.ru/" },
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!res.ok) throw Object.assign(new Error(`meme download failed: HTTP ${res.status}`), { status: 0 });
+  const bytes = await res.arrayBuffer();
+  const type = res.headers.get("content-type") || "image/jpeg";
+  const ext = (post.photo.match(/\.(jpe?g|png|gif|webp)$/i) || [])[1] || "jpg";
+  const form = new FormData();
+  if (post.caption) form.set("caption", post.caption);
+  form.set("photo", new Blob([bytes], { type }), `meme.${ext}`);
+  return form;
+}
+
+// Returns the Telegram error with .status so callers can tell config errors
+// (401/403/404 bad token, 400 bad chat) from network failures.
 export async function sendTelegram(token, chatId, post) {
   let res;
   try {
     if (post.photo) {
-      res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+      const form = await photoForm(post);
+      // No content-type header: fetch sets the multipart boundary itself.
+      res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto?chat_id=${encodeURIComponent(chatId)}`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          chat_id: chatId,
-          photo: post.photo,
-          ...(post.caption ? { caption: post.caption, parse_mode: "HTML" } : {}),
-        }),
-        signal: AbortSignal.timeout(30000),
+        body: form,
+        signal: AbortSignal.timeout(60000),
       });
     } else {
       res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
