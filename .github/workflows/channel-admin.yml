@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "info | description | title | pin | unpin | send | commands | stats | showcase"
+        description: "info | description | title | pin | unpin | send | commands | stats | showcase | meme"
         required: true
         default: "info"
         type: string
