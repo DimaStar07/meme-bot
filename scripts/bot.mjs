@@ -361,7 +361,49 @@ export function pickUnpublished(items, state) {
   return items.filter((it) => !published.has(String(it.id)) && !hashes.has(textHash(it.text)));
 }
 
-export function moscowWeekday(date = new Date()) {
+// ---- Memes --------------------------------------------------------------
+// Pictures come from data/memes/pool.json: anekdot.ru memes that are flagged
+// both "без политики" and "без эротики", OCR'd and then classified. Only an
+// explicit "ok" is postable, exactly like the joke pool.
+const MEMES_PATH = join(ROOT, "data", "memes", "pool.json");
+
+let memesCache = null;
+
+export function loadMemes() {
+  if (memesCache) return memesCache;
+  if (!existsSync(MEMES_PATH)) return [];
+  const items = JSON.parse(readFileSync(MEMES_PATH, "utf8").replace(/^\uFEFF/, ""));
+  if (!Array.isArray(items)) return [];
+  memesCache = items
+    .filter((m) => m.verdict === "ok" && m.img)
+    .map((m) => ({
+      id: String(m.id),
+      img: m.img,
+      votes: Number(m.votes) || 0,
+      w: Number(m.w) || 0,
+      h: Number(m.h) || 0,
+      text: m.text || "",
+    }))
+    .sort((a, b) => b.votes - a.votes);
+  return memesCache;
+}
+
+export function buildMeme(state) {
+  const published = new Set((state.published_meme_ids || []).map(String));
+  const [meme] = loadMemes().filter((m) => !published.has(m.id));
+  if (!meme) return null;
+  return {
+    kind: "meme",
+    photo: meme.img,
+    // A picture needs almost no caption: the channel name in the footer is
+    // enough, and the joke is in the picture itself. Only text memes keep a
+    // short attribution-free caption so the post is not empty in previews.
+    caption: "",
+    ids: [],
+    memeIds: [meme.id],
+    hashes: [],
+  };
+}export function moscowWeekday(date = new Date()) {
   // Monday = 0 ... Sunday = 6 (THEMES index order).
   const wd = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Moscow", weekday: "short" }).format(date);
   return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(wd);
@@ -464,6 +506,7 @@ export function emptyState() {
     pending_kind: null,
     pending_attempts: 0,
     published_ids: [],
+    published_meme_ids: [],
     sent_hashes: [],
     updated_at: null,
   };
@@ -481,6 +524,7 @@ export function loadState(path = STATE_PATH) {
       pending_kind: typeof parsed.pending_kind === "string" ? parsed.pending_kind : null,
       pending_attempts: Number.isInteger(parsed.pending_attempts) ? parsed.pending_attempts : 0,
       published_ids: Array.isArray(parsed.published_ids) ? parsed.published_ids.map(String) : [],
+      published_meme_ids: Array.isArray(parsed.published_meme_ids) ? parsed.published_meme_ids.map(String) : [],
       sent_hashes: Array.isArray(parsed.sent_hashes) ? parsed.sent_hashes.map(String) : [],
       updated_at: parsed.updated_at || null,
     };
@@ -491,18 +535,20 @@ export function loadState(path = STATE_PATH) {
 
 export function saveState(state, path = STATE_PATH) {
   state.published_ids = [...new Set(state.published_ids.map(String))].slice(-500);
+  state.published_meme_ids = [...new Set((state.published_meme_ids || []).map(String))].slice(-500);
   state.sent_hashes = [...new Set(state.sent_hashes)].slice(-500);
   state.updated_at = new Date().toISOString();
   writeFileSync(path, JSON.stringify(state, null, 2) + "\n", "utf8");
 }
 
 export function advanceCycle(state) {
-  state.cycle = (state.cycle + 1) % 2;
+  state.cycle = (state.cycle + 1) % 3;
   state.attempts = 0;
 }
 
 export function applyPost(state, post) {
   state.published_ids.push(...post.ids);
+  if (post.memeIds) state.published_meme_ids = [...(state.published_meme_ids || []), ...post.memeIds];
   state.sent_hashes.push(...post.hashes);
   state.pending = null;
   state.pending_kind = null;
@@ -515,24 +561,38 @@ export function applyPost(state, post) {
 export async function sendTelegram(token, chatId, post) {
   let res;
   try {
-    res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: post.text,
-        parse_mode: "HTML",
-        disable_web_page_preview: true,
-      }),
-      signal: AbortSignal.timeout(20000),
-    });
+    if (post.photo) {
+      res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          photo: post.photo,
+          ...(post.caption ? { caption: post.caption, parse_mode: "HTML" } : {}),
+        }),
+        signal: AbortSignal.timeout(30000),
+      });
+    } else {
+      res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: post.text,
+          parse_mode: "HTML",
+          disable_web_page_preview: true,
+        }),
+        signal: AbortSignal.timeout(20000),
+      });
+    }
   } catch (err) {
     err.status = 0;
     throw err;
   }
   const data = await res.json().catch(() => null);
   if (!res.ok || !data?.ok) {
-    const err = new Error(`Telegram sendMessage failed: HTTP ${res.status} ${data?.description || ""}`.trim());
+    const method = post.photo ? "sendPhoto" : "sendMessage";
+    const err = new Error(`Telegram ${method} failed: HTTP ${res.status} ${data?.description || ""}`.trim());
     err.status = res.status;
     throw err;
   }
