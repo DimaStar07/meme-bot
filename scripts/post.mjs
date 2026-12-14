@@ -185,7 +185,7 @@ async function main() {
     }
     if (dryRun) {
       log("---- DRY RUN: message that would be sent ----");
-      log(post.text);
+      log(post.photo ? `sendPhoto ${post.photo}` : post.text);
       log("--------------------------------------------");
       return;
     }
