@@ -1,17 +1,8 @@
 {
-  "cycle": 2,
+  "cycle": 0,
   "attempts": 0,
-  "pending": {
-    "kind": "meme",
-    "photo": "https://www.anekdot.ru/i/caricatures/normal/25/10/7/0-osuzhdeniya_29543.jpg",
-    "caption": "",
-    "ids": [],
-    "memeIds": [
-      "1551098"
-    ],
-    "hashes": []
-  },
-  "pending_kind": "meme",
+  "pending": null,
+  "pending_kind": null,
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -197,7 +188,8 @@
     "1444408",
     "1279561",
     "1082424",
-    "1191176"
+    "1191176",
+    "1551098"
   ],
   "sent_hashes": [
     "8304ab2af1f720b637196b7d",
@@ -375,5 +367,5 @@
     "e000c84af554adc718e0f342",
     "e9249320372b3909f76f916c"
   ],
-  "updated_at": "2026-12-14T21:38:09.327Z"
+  "updated_at": "2026-12-14T21:38:12.052Z"
 }
