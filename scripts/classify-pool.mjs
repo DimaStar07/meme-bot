@@ -113,7 +113,11 @@ async function classify(batch) {
 
 const pool = JSON.parse(readFileSync(POOL, "utf8").replace(/^\uFEFF/, ""));
 const result = existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : {};
-const todo = pool.filter((j) => !result[String(j.id)]).slice(0, LIMIT);
+// "unknown" means the model skipped the id (batch truncated, bad JSON). Those
+// must be retried, otherwise a third of the pool stays permanently unpostable.
+const todo = pool
+  .filter((j) => !result[String(j.id)] || result[String(j.id)].verdict === "unknown")
+  .slice(0, LIMIT);
 console.log(`[start] pool ${pool.length}, classified ${Object.keys(result).length}, to do ${todo.length}`);
 
 const batches = [];
@@ -138,6 +142,5 @@ for (let i = 0; i < batches.length; i += CONCURRENCY) {
   writeFileSync(OUT, JSON.stringify(result, null, 1) + "\n", "utf8");
   done += group.reduce((n, b) => n + b.length, 0);
   const drop = Object.values(result).filter((v) => v.verdict !== "ok").length;
-  console.log(`[${done}/${todo.length}] flagged total ${drop}`);
-}
+  console.log(`[${done}/${todo.length}] flagged total ${drop}`);}
 console.log("[done]");
