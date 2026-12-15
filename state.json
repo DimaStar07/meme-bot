@@ -1,8 +1,17 @@
 {
   "cycle": 1,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "joke",
+    "text": "Сегодня меня остановила инспектор ГИБДД Иванова Л. А. и личным примером доказала, что вопреки логике, среди женщин тоже есть пидарасы.",
+    "ids": [
+      "275594"
+    ],
+    "hashes": [
+      "8844a2e4c12543ce546a3100"
+    ]
+  },
+  "pending_kind": "joke",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -464,5 +473,5 @@
     "9cbb0401d2e76faa10463c92"
   ],
   "spoiler_counter": 10,
-  "updated_at": "2026-12-15T21:41:57.538Z"
+  "updated_at": "2026-12-15T21:47:27.927Z"
 }
