@@ -22,6 +22,7 @@ import {
   sendTelegram,
   SPOILER_HTML,
   spoilerDue,
+  TG_LIMIT,
   verifyBot,
 } from "./bot.mjs";
 
