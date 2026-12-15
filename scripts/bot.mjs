@@ -383,15 +383,34 @@ export function loadMemes() {
       w: Number(m.w) || 0,
       h: Number(m.h) || 0,
       text: m.text || "",
+      source: m.source || "",
     }))
-    .sort((a, b) => b.votes - a.votes);
+    // VK pictures have no vote count to compare with anekdot.ru's ratings, so
+    // ordering by votes alone would park every one of them behind 700 old
+    // anekdot memes. Instead alternate: one VK picture, then one anekdot one.
+    // The channel needs the VK material to actually reach the feed.
+    .sort((a, b) => {
+      const av = a.source.startsWith("vk:") ? 1 : 0;
+      const bv = b.source.startsWith("vk:") ? 1 : 0;
+      if (av !== bv) return av - bv;
+      return b.votes - a.votes;
+    });
   return memesCache;
 }
 
 export function buildMeme(state) {
   const published = new Set((state.published_meme_ids || []).map(String));
-  const [meme] = loadMemes().filter((m) => !published.has(m.id));
-  if (!meme) return null;
+  const fresh = loadMemes().filter((m) => !published.has(m.id));
+  if (!fresh.length) return null;
+  // Alternate between VK and anekdot.ru so neither source takes over the feed.
+  // The balance is read from what is already published, so it needs no new
+  // state field and stays correct across restarts.
+  const vk = fresh.filter((m) => m.source.startsWith("vk:"));
+  const other = fresh.filter((m) => !m.source.startsWith("vk:"));
+  const doneVk = (state.published_meme_ids || []).filter((id) => String(id).startsWith("vk-")).length;
+  const doneOther = (state.published_meme_ids || []).length - doneVk;
+  const takeVk = vk.length > 0 && (other.length === 0 || doneVk <= doneOther);
+  const meme = takeVk ? vk[0] : other[0] || vk[0];
   return {
     kind: "meme",
     photo: meme.img,
@@ -561,9 +580,12 @@ export function applyPost(state, post) {
 // Telegram's own fetcher cannot pull anekdot.ru pictures (it gets a 400
 // "failed to get HTTP URL content"), so a photo is downloaded here and posted
 // as multipart. Node's global FormData/Blob handle that without dependencies.
+// The referer has to match the host: anekdot.ru's CDN wants its own site, VK's
+// CDN answers 404 when it sees a foreign referer.
 async function photoForm(post) {
+  const referer = /vkuserphoto|userapi|vk\.com/.test(post.photo) ? "https://vk.com/" : "https://www.anekdot.ru/";
   const res = await fetch(post.photo, {
-    headers: { "user-agent": "Mozilla/5.0", referer: "https://www.anekdot.ru/" },
+    headers: { "user-agent": "Mozilla/5.0", referer },
     signal: AbortSignal.timeout(30000),
   });
   if (!res.ok) throw Object.assign(new Error(`meme download failed: HTTP ${res.status}`), { status: 0 });
