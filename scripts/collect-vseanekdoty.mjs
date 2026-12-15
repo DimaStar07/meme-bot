@@ -11,7 +11,14 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 
 const OUT = "C:/Users/staro/.config/opencode/biz/meme-bot/data/extra4.json";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36";
-const QUERIES = ["гей", "пидор", "гомосек", "голубой", "лесбиянк", "однопол"];
+const QUERIES = [
+  "гей", "пидор", "гомосек", "голубой", "лесбиянк", "однопол",
+  // The site's search matches full text, so the other spellings and the
+  // related vocabulary surface jokes the four main queries miss.
+  "пидорас", "пидар", "педрил", "гомик", "гей-парад", "гей-клуб", "лгбт",
+  "радуг", "трансвест", "мужелож", "гейство", "нетрадиционн", "заднепривод",
+  "гей-свадьб", "гей-движен", "сексуальн меньшинств",
+];
 
 function decode(s) {
   const map = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#8212;": "—", "&#8211;": "–", "&#8230;": "…", "&#8216;": "'", "&#8217;": "'", "&#8220;": "«", "&#8221;": "»", "&nbsp;": " " };
