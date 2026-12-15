@@ -169,6 +169,12 @@ const GAY_MARKERS = [
   /гомосек|гомосятин|гомик/i,
   /(?<![а-яё])голуб(?:ые|ых|ым|ыми|ого|ому)(?![а-яё])/i,
   /однопол/i,
+  // Lesbians and bisexuals belong to the same subject: the channel is about
+  // same-sex humour, not only about men.
+  /лесби/i,
+  /бисексуал/i,
+  /трансгендер|транс-?женщин|транс-?мужчин/i,
+  /прайд(?:-|а|е|у|ом)?(?![а-яё])/i,
   /мужелож/i,
   /заднеприводн/i,
   /нетрадиционн(?:ой|ая|ые) ориентац/i,
@@ -683,8 +689,18 @@ async function photoForm(post) {
     if (post.caption_html) form.set("parse_mode", "HTML");
   }
   form.set("photo", new Blob([bytes], { type }), `meme.${ext}`);
+  // Pictures carry the same share button as text posts.
+  form.set("reply_markup", JSON.stringify(SHARE_KEYBOARD));
   return form;
 }
+
+// Every post gets one button: "forward the channel". Growth on a jokes channel
+// is forwards, not search, so the button is the cheapest real promotion.
+// url-form shares work in every client, unlike the share:// scheme.
+export const CHANNEL_URL = "https://t.me/ironichny_los";
+export const SHARE_KEYBOARD = {
+  inline_keyboard: [[{ text: "Переслать другу 🦌", url: `https://t.me/share/url?url=${encodeURIComponent(CHANNEL_URL)}&text=${encodeURIComponent("Гей-шутки тут:")}` }]],
+};
 
 // Returns the Telegram error with .status so callers can tell config errors
 // (401/403/404 bad token, 400 bad chat) from network failures.
@@ -708,6 +724,7 @@ export async function sendTelegram(token, chatId, post) {
           text: post.text,
           parse_mode: "HTML",
           disable_web_page_preview: true,
+          reply_markup: SHARE_KEYBOARD,
         }),
         signal: AbortSignal.timeout(20000),
       });
