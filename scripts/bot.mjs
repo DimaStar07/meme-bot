@@ -454,15 +454,28 @@ export function buildMeme(state) {
   // caller falls back to a joke when this returns null.
   const fresh = loadMemes().filter((m) => !published.has(m.id) && isGayJoke(m.text));
   if (!fresh.length) return null;
-  // Alternate between VK and anekdot.ru so neither source takes over the feed.
-  // The balance is read from what is already published, so it needs no new
-  // state field and stays correct across restarts.
+  // Alternate between VK, local files (bing/joy), and anekdot.ru so no single
+  // source takes over the feed. Local pictures have votes=0 and would sit at
+  // the very end if sorted by votes, so they are picked by source balance,
+  // not by rating. The balance is read from what is already published, so it
+  // needs no new state field and stays correct across restarts.
   const vk = fresh.filter((m) => m.source.startsWith("vk:"));
-  const other = fresh.filter((m) => !m.source.startsWith("vk:"));
-  const doneVk = (state.published_meme_ids || []).filter((id) => String(id).startsWith("vk-")).length;
-  const doneOther = (state.published_meme_ids || []).length - doneVk;
-  const takeVk = vk.length > 0 && (other.length === 0 || doneVk <= doneOther);
-  const meme = takeVk ? vk[0] : other[0] || vk[0];
+  const local = fresh.filter((m) => m.source.startsWith("bing:") || m.source.startsWith("joy:"));
+  const other = fresh.filter((m) => !m.source.startsWith("vk:") && !m.source.startsWith("bing:") && !m.source.startsWith("joy:"));
+  const publishedIds = state.published_meme_ids || [];
+  const doneOf = (prefixes) => publishedIds.filter((id) => prefixes.some((p) => String(id).startsWith(p))).length;
+  const doneLocal = doneOf(["bing-", "joy-"]);
+  const doneVk = doneOf(["vk-"]);
+  const doneOther = publishedIds.length - doneLocal - doneVk;
+  // The source with the fewest posts so far goes next; ties keep the order
+  // local -> vk -> other so the new pictures reach the feed early.
+  const order = [
+    { done: doneLocal, list: local },
+    { done: doneVk, list: vk },
+    { done: doneOther, list: other },
+  ].filter((s) => s.list.length > 0);
+  order.sort((a, b) => a.done - b.done);
+  const meme = order[0].list[0];
   return {
     kind: "meme",
     photo: meme.img,
