@@ -1,8 +1,17 @@
 {
   "cycle": 1,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "joke",
+    "text": "Муж с женой на кухне. Вдруг из-за стены:\n- Пидорасы!\nМуж жене:\n- Включи телек, совсем забыл, там же наши в футбол играют.",
+    "ids": [
+      "442576"
+    ],
+    "hashes": [
+      "c3d5503ee37e8067bdfd0d3e"
+    ]
+  },
+  "pending_kind": "joke",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -437,5 +446,5 @@
     "10487fa7f962bf7e04aa1b95"
   ],
   "spoiler_counter": 1,
-  "updated_at": "2026-12-15T14:52:57.270Z"
+  "updated_at": "2026-12-15T19:56:33.753Z"
 }
