@@ -1,8 +1,17 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "data/memes/img/44269f0c4bd4b8a4.jpg",
+    "caption": "",
+    "ids": [],
+    "memeIds": [
+      "bing-44269f0c4bd4b8a4"
+    ],
+    "hashes": []
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -448,5 +457,5 @@
     "a2aebcea06254738e4619c36"
   ],
   "spoiler_counter": 5,
-  "updated_at": "2026-12-15T20:03:42.461Z"
+  "updated_at": "2026-12-15T20:06:06.400Z"
 }
