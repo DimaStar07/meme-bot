@@ -37,6 +37,12 @@ const args = Object.fromEntries(
 const COMMUNITIES = {
   mdk: -57846937,
   "4ch": -44116286,
+  // Gay/adult-humour publics, found on 15.12.2026 for the channel's new theme.
+  humor_gays: -43979821,
+  jokesforgays: -180502435,
+  geyhub: -207646705,
+  esqaslayer: -173233077,
+  pub190923061: -190923061,
 };
 const COMMUNITY = String(args.community || "mdk");
 const OWNER = COMMUNITIES[COMMUNITY] ?? COMMUNITIES.mdk;
