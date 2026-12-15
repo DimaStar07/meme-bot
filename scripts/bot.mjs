@@ -194,7 +194,9 @@ export const SPOILER_TEXT = "Любопытный пидор";
 export const SPOILER_HTML = `<tg-spoiler>${SPOILER_TEXT}</tg-spoiler>`;
 
 export function spoilerDue(state) {
-  return (Number(state.spoiler_counter) || 0) % 3 === 0;
+  // The counter is the number of posts already sent, so post N carries N-1.
+  // "Every third" literally means posts 3, 6, 9..., hence the off-by-one.
+  return (Number(state.spoiler_counter) || 0) % 3 === 2;
 }
 
 // Truncate a RAW (not yet HTML-escaped) string.
