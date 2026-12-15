@@ -81,7 +81,7 @@ if (existsSync(OUT)) {
   for (const j of prev) byId.set(String(j.id), j);
 }
 
-const TAGS = ["геи", "секс", "пошлые"];
+const TAGS = ["геи", "секс", "пошлые", "любовь", "мужчины"];
 for (const tag of TAGS) {
   const base = `https://www.anekdot.ru/tags/${cp1251(tag)}`;
   let firstPageIds = null;
