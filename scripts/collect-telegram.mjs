@@ -11,9 +11,13 @@
 // Output: data/extra5.json [{ id: "tg-<chan>-<msgId>", text, plus, url, source }]
 //
 // Usage: node scripts/collect-telegram.mjs
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const OUT = "C:/Users/staro/.config/opencode/biz/meme-bot/data/extra5.json";
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = join(ROOT, "data", "extra5.json");
+mkdirSync(join(ROOT, "data"), { recursive: true });
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36";
 
 const CHANNELS = [
