@@ -152,31 +152,48 @@ export function isPolitical(text) {
 }
 
 // ---- Channel theme: gay jokes only ---------------------------------------
-// The channel changed direction on 15.12.2026: it now posts only jokes about
-// gay men. The pool is still the same 5910-joke archive, so the theme is a
-// selector over it, not a new source. Markers are stems, and "гей" is matched
-// with word boundaries because it hides inside ordinary words ("галерея",
-// "музей" would be safe, but "гейзер" is not a gay joke).
+// The channel changed direction on 15.12.2026: it posts only jokes about gay
+// men. Two separate things are checked:
+//   1. isGayJoke  — the joke is ABOUT gay people (a slur used as a generic
+//      insult, e.g. "пидарасы" about traffic police, does not count);
+//   2. isPolitical — legitimate themes (parade bans, Milonov, Duma) are
+//      dropped anyway, because the channel is jokes, not news.
+// "гей" needs word boundaries: "гейзер" and "галерея" are not gay jokes.
 const GAY_MARKERS = [
-  /(?<![а-яё])гей(?![а-яё])/i,
-  /ге[йя]м|ге[йя]ми|ге[йя]х/i,
+  /(?<![а-яё-])гей(?![а-яё])/i,
+  // "эге-ге-гей" is a shout, not a noun: require no hyphen before.
+  /(?<![а-яё-])ге[йя]м(?![а-яё])|(?<![а-яё-])ге[йя]ми(?![а-яё])|(?<![а-яё-])ге[йя]х(?![а-яё])/i,
   /гейск/i,
-  /гей-парад|гей-клуб|гей-бар|гей-свадьб/i,
+  /гей-парад|гей-клуб|гей-бар|гей-свадьб|гей-движен/i,
   /педик|пидо?р|пидар|пидор/i,
   /гомосек|гомосятин|гомик/i,
-  // "голубой" alone is not enough: "голубой вагон" is a children's song, not a
-  // gay joke. Only the plural/oblique forms that basically never appear outside
-  // the slang sense are kept.
-  /голуб(?:ые|ых|ым|ыми|ого|ому)(?![а-яё])/i,
+  /(?<![а-яё])голуб(?:ые|ых|ым|ыми|ого|ому)(?![а-яё])/i,
   /однопол/i,
   /мужелож/i,
   /заднеприводн/i,
   /нетрадиционн(?:ой|ая|ые) ориентац/i,
 ];
 
+// A genuine gay theme: same-sex love/sex/identity, not just a slur. Without
+// this, "Пидорасы!" shouted at football or at traffic police would pass as a
+// gay joke, which is exactly what the channel does not want. Patterns are
+// deliberately narrow: "друг друга" alone matched jokes about Alzheimer's and
+// urine tests, so the sexual/identity markers are spelled out.
+const GAY_THEME = [
+  /(?<![а-яё])гей(?![а-яё])|гей-|гейск/i,
+  /(?<![а-яё])ге[йя]м(?![а-яё])|(?<![а-яё])ге[йя]ми(?![а-яё])|(?<![а-яё])ге[йя]х(?![а-яё])/i,
+  /гомосек|мужелож|однопол|гомик/i,
+  /нетрадиционн(?:ой|ая|ые) ориентац/i,
+  /заднеприводн/i,
+  /минет|отсос|анальн/i,
+  /(?:спал|спит|спят|переспа(?:л|ла|ли)|жив[её]т|живут|целу(?:ет|ются)|траха(?:ет|ются))\s+(?:\S+\s+){0,3}(?:с\s+)?(?:мужик|парн|другом|друге|друг\s+друга|собутыльник)/i,
+  /(?:мужик|парень|парни|двое|два\s+парня|сосед)\S*\s+(?:\S+\s+){0,3}(?:любит|любят|влюб)/i,
+];
+
 export function isGayJoke(text) {
   if (!text) return false;
-  return GAY_MARKERS.some((re) => re.test(text));
+  if (!GAY_MARKERS.some((re) => re.test(text))) return false;
+  return GAY_THEME.some((re) => re.test(text));
 }
 
 // The channel's easter egg: a spoiler that hides the same phrase everywhere.
