@@ -58,6 +58,15 @@ jobs:
       - name: Collect VK memes
         run: node scripts/collect-vk.mjs --community=mdk --from=0 --to=137000 --step=2500
 
+      # VK's gay publics are blocked for Russia and reddit answers 403, so the
+      # gay picture material comes from Bing Images and joyreactor.cc. Both
+      # store files under data/memes/img/ and keep a content hash, so a rerun
+      # only adds new pictures.
+      - name: Collect gay pictures
+        run: |
+          node scripts/collect-bing.mjs --pages=2
+          node scripts/collect-joy.mjs --pages=12
+
       - name: OCR captions
         run: node scripts/ocr-memes.mjs --limit=1500
 
@@ -82,7 +91,8 @@ jobs:
           rm -rf data/memes/tmp
           git config user.name "meme-bot"
           git config user.email "meme-bot@users.noreply.github.com"
-          git add data/memes/pool.json
+          # The downloaded pictures live next to the pool, so both go in.
+          git add data/memes/pool.json data/memes/img
           git diff --staged --quiet || git commit -m "chore: memes pool"
           git pull --rebase origin main || true
           git push origin main
