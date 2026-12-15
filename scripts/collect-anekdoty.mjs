@@ -13,7 +13,10 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 const OUT = "C:/Users/staro/.config/opencode/biz/meme-bot/data/extra2.json";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36";
 
-const CATEGORIES = ["pro-geev", "pro-seks", "poshlye-anekdoty", "pro-vzroslyh", "cherniy-yumor", "pro-lesbiyanok"];
+const CATEGORIES = [
+  "pro-geev", "pro-seks", "poshlye-anekdoty", "pro-vzroslyh", "cherniy-yumor",
+  "pro-lesbiyanok", "pro-lyubov", "pro-parney", "pro-otnoshenija", "samye-smeshnye",
+];
 
 function decode(s) {
   const map = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'", "&nbsp;": " ", "&laquo;": "«", "&raquo;": "»", "&mdash;": "—", "&ndash;": "–", "&hellip;": "…" };
