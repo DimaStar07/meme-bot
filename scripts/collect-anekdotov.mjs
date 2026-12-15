@@ -11,8 +11,11 @@
 // Usage: node scripts/collect-anekdotov.mjs
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const OUT = "C:/Users/staro/.config/opencode/biz/meme-bot/data/extra3.json";
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = join(ROOT, "data", "extra3.json");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36";
 
 const CP1251 = [
