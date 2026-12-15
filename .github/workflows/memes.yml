@@ -51,6 +51,13 @@ jobs:
                    node scripts/collect-memes.mjs --archive --months=$MONTH ;;
           esac
 
+      # VK's big humour publics posted thousands of vulgar pictures between
+      # 2014 and 2020. Those posts are old, popular then and unread now —
+      # exactly the material the channel wanted. Deep offsets reach the old
+      # years; the wall is the only VK endpoint still answering the crawler.
+      - name: Collect VK memes
+        run: node scripts/collect-vk.mjs --community=mdk --from=0 --to=137000 --step=2500
+
       - name: OCR captions
         run: node scripts/ocr-memes.mjs --limit=1500
 
