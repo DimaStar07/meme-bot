@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="70%">
+      <stop offset="0%" stop-color="#3b2b52"/>
+      <stop offset="60%" stop-color="#241a33"/>
+      <stop offset="100%" stop-color="#150f1f"/>
+    </radialGradient>
+    <linearGradient id="latex" x1="0%" y1="0%" x2="60%" y2="100%">
+      <stop offset="0%" stop-color="#6e6a78"/>
+      <stop offset="22%" stop-color="#2c2933"/>
+      <stop offset="55%" stop-color="#151318"/>
+      <stop offset="78%" stop-color="#3a3742"/>
+      <stop offset="100%" stop-color="#0c0b0f"/>
+    </linearGradient>
+    <linearGradient id="fur" x1="0%" y1="0%" x2="30%" y2="100%">
+      <stop offset="0%" stop-color="#a9713f"/>
+      <stop offset="55%" stop-color="#7d4f2a"/>
+      <stop offset="100%" stop-color="#563619"/>
+    </linearGradient>
+    <linearGradient id="antler" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#efe6d2"/>
+      <stop offset="50%" stop-color="#cbbfa6"/>
+      <stop offset="100%" stop-color="#8e8168"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- neon rim to make the dark figure pop as an avatar -->
+  <circle cx="512" cy="520" r="380" fill="none" stroke="#ff4fa3" stroke-width="14" opacity="0.55"/>
+  <circle cx="512" cy="520" r="345" fill="none" stroke="#57e6ff" stroke-width="6" opacity="0.35"/>
+
+  <!-- antlers -->
+  <g stroke="url(#antler)" stroke-width="26" stroke-linecap="round" fill="none">
+    <path d="M330 300 C270 220 250 150 268 92"/>
+    <path d="M300 246 C250 250 214 282 196 318"/>
+    <path d="M318 196 C286 178 262 146 258 110"/>
+    <path d="M694 300 C754 220 774 150 756 92"/>
+    <path d="M724 246 C774 250 810 282 828 318"/>
+    <path d="M706 196 C738 178 762 146 766 110"/>
+  </g>
+
+  <!-- shoulders in latex suit -->
+  <path d="M232 1024 C244 830 330 742 512 726 C694 742 780 830 792 1024 Z" fill="url(#latex)"/>
+  <!-- suit highlight -->
+  <path d="M330 1010 C344 868 404 800 512 792 C560 800 600 830 626 872 C560 850 470 866 404 930 C380 954 362 982 356 1010 Z" fill="#ffffff" opacity="0.12"/>
+  <!-- high collar -->
+  <path d="M424 720 C424 660 452 618 512 608 C572 618 600 660 600 720 C560 742 464 742 424 720 Z" fill="#1b1920" stroke="#4a4653" stroke-width="6"/>
+  <!-- zipper runs DOWN the suit, starting below the collar -->
+  <rect x="504" y="806" width="16" height="118" rx="8" fill="#9aa0ab"/>
+  <g stroke="#4a4653" stroke-width="3" opacity="0.55">
+    <path d="M506 836 H518"/><path d="M506 864 H518"/><path d="M506 892 H518"/>
+  </g>
+  <circle cx="512" cy="806" r="15" fill="#c9ced6" stroke="#6b7180" stroke-width="6"/>
+
+  <!-- head -->
+  <path d="M512 372 C640 372 700 470 700 574 C700 690 620 762 512 768 C404 762 324 690 324 574 C324 470 384 372 512 372 Z" fill="url(#fur)"/>
+  <!-- long moose muzzle -->
+  <path d="M512 596 C584 596 628 650 628 700 C628 748 578 780 512 780 C446 780 396 748 396 700 C396 650 440 596 512 596 Z" fill="#8a5a31"/>
+  <ellipse cx="512" cy="700" rx="86" ry="56" fill="#3c2513"/>
+  <ellipse cx="512" cy="690" rx="52" ry="32" fill="#1d120a"/>
+  <!-- nose shine -->
+  <ellipse cx="486" cy="678" rx="18" ry="11" fill="#ffffff" opacity="0.22"/>
+  <!-- cheeky smirk ON the muzzle, right under the nose -->
+  <path d="M462 738 C492 762 536 764 566 740" stroke="#120b06" stroke-width="13" fill="none" stroke-linecap="round"/>
+
+  <!-- eyes: smug -->
+  <g>
+    <ellipse cx="438" cy="540" rx="44" ry="38" fill="#f7f4ea"/>
+    <ellipse cx="586" cy="540" rx="44" ry="38" fill="#f7f4ea"/>
+    <circle cx="452" cy="545" r="21" fill="#17131c"/>
+    <circle cx="600" cy="545" r="21" fill="#17131c"/>
+    <circle cx="459" cy="537" r="7" fill="#ffffff"/>
+    <circle cx="607" cy="537" r="7" fill="#ffffff"/>
+    <!-- raised brow on one side -->
+    <path d="M398 486 C424 464 462 462 486 480" stroke="#2c1a0c" stroke-width="15" fill="none" stroke-linecap="round"/>
+    <path d="M556 492 C580 480 614 484 634 502" stroke="#2c1a0c" stroke-width="12" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- ears -->
+  <path d="M320 470 C276 448 250 478 262 520 C272 556 310 562 330 534 Z" fill="url(#fur)"/>
+  <path d="M704 470 C748 448 774 478 762 520 C752 556 714 562 694 534 Z" fill="url(#fur)"/>
+
+  <!-- suit sheen -->
+  <ellipse cx="380" cy="880" rx="90" ry="46" fill="url(#shine)" opacity="0.18"/>
+</svg>
