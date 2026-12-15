@@ -151,6 +151,45 @@ export function isPolitical(text) {
   return POLITICAL_PATTERNS.some((re) => re.test(text));
 }
 
+// ---- Channel theme: gay jokes only ---------------------------------------
+// The channel changed direction on 15.12.2026: it now posts only jokes about
+// gay men. The pool is still the same 5910-joke archive, so the theme is a
+// selector over it, not a new source. Markers are stems, and "гей" is matched
+// with word boundaries because it hides inside ordinary words ("галерея",
+// "музей" would be safe, but "гейзер" is not a gay joke).
+const GAY_MARKERS = [
+  /(?<![а-яё])гей(?![а-яё])/i,
+  /ге[йя]м|ге[йя]ми|ге[йя]х/i,
+  /гейск/i,
+  /гей-парад|гей-клуб|гей-бар|гей-свадьб/i,
+  /педик|пидо?р|пидар|пидор/i,
+  /гомосек|гомосятин|гомик/i,
+  // "голубой" alone is not enough: "голубой вагон" is a children's song, not a
+  // gay joke. Only the plural/oblique forms that basically never appear outside
+  // the slang sense are kept.
+  /голуб(?:ые|ых|ым|ыми|ого|ому)(?![а-яё])/i,
+  /однопол/i,
+  /мужелож/i,
+  /заднеприводн/i,
+  /нетрадиционн(?:ой|ая|ые) ориентац/i,
+];
+
+export function isGayJoke(text) {
+  if (!text) return false;
+  return GAY_MARKERS.some((re) => re.test(text));
+}
+
+// The channel's easter egg: a spoiler that hides the same phrase everywhere.
+// Telegram renders <tg-spoiler> as a blur the reader taps to reveal. Every
+// third sent post carries it; the counter lives in state so restarts do not
+// reset the rhythm.
+export const SPOILER_TEXT = "Любопытный пидор";
+export const SPOILER_HTML = `<tg-spoiler>${SPOILER_TEXT}</tg-spoiler>`;
+
+export function spoilerDue(state) {
+  return (Number(state.spoiler_counter) || 0) % 3 === 0;
+}
+
 // Truncate a RAW (not yet HTML-escaped) string.
 export function truncate(text, limit = TG_LIMIT) {
   if (text.length <= limit) return text;
@@ -308,7 +347,10 @@ export function pickPoolJokes(state, { theme = null, limit = 1, maxLen = 900 } =
   const hashes = new Set(state.sent_hashes || []);
   const pool = loadPool()
     .filter((j) => !published.has(j.id) && !hashes.has(textHash(j.text)))
-    .filter((j) => j.text.length <= maxLen);
+    .filter((j) => j.text.length <= maxLen)
+    // The channel only posts gay jokes now. Everything else in the 5910-joke
+    // archive stays available but unselected.
+    .filter((j) => isGayJoke(j.text));
 
   const matched = theme ? pool.filter((j) => matchesTheme(j.text, theme)) : [];
   const source = matched.length >= limit ? matched : pool;
@@ -400,7 +442,10 @@ export function loadMemes() {
 
 export function buildMeme(state) {
   const published = new Set((state.published_meme_ids || []).map(String));
-  const fresh = loadMemes().filter((m) => !published.has(m.id));
+  // Like the joke pool, pictures are now gay-themed only: the channel's topic
+  // changed on 15.12.2026. An unthemed picture is worse than no picture, so the
+  // caller falls back to a joke when this returns null.
+  const fresh = loadMemes().filter((m) => !published.has(m.id) && isGayJoke(m.text));
   if (!fresh.length) return null;
   // Alternate between VK and anekdot.ru so neither source takes over the feed.
   // The balance is read from what is already published, so it needs no new
@@ -527,6 +572,7 @@ export function emptyState() {
     published_ids: [],
     published_meme_ids: [],
     sent_hashes: [],
+    spoiler_counter: 0,
     updated_at: null,
   };
 }
@@ -545,6 +591,7 @@ export function loadState(path = STATE_PATH) {
       published_ids: Array.isArray(parsed.published_ids) ? parsed.published_ids.map(String) : [],
       published_meme_ids: Array.isArray(parsed.published_meme_ids) ? parsed.published_meme_ids.map(String) : [],
       sent_hashes: Array.isArray(parsed.sent_hashes) ? parsed.sent_hashes.map(String) : [],
+      spoiler_counter: Number.isInteger(parsed.spoiler_counter) ? parsed.spoiler_counter : 0,
       updated_at: parsed.updated_at || null,
     };
   } catch (err) {
@@ -569,6 +616,8 @@ export function applyPost(state, post) {
   state.published_ids.push(...post.ids);
   if (post.memeIds) state.published_meme_ids = [...(state.published_meme_ids || []), ...post.memeIds];
   state.sent_hashes.push(...post.hashes);
+  // Advances the spoiler rhythm: every third post hides the catchphrase.
+  state.spoiler_counter = (Number(state.spoiler_counter) || 0) + 1;
   state.pending = null;
   state.pending_kind = null;
   state.pending_attempts = 0;
@@ -593,7 +642,11 @@ async function photoForm(post) {
   const type = res.headers.get("content-type") || "image/jpeg";
   const ext = (post.photo.match(/\.(jpe?g|png|gif|webp)$/i) || [])[1] || "jpg";
   const form = new FormData();
-  if (post.caption) form.set("caption", post.caption);
+  if (post.caption) {
+    form.set("caption", post.caption);
+    // Captions are plain text unless they carry the spoiler markup.
+    if (post.caption_html) form.set("parse_mode", "HTML");
+  }
   form.set("photo", new Blob([bytes], { type }), `meme.${ext}`);
   return form;
 }
