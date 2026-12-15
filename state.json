@@ -1,17 +1,8 @@
 {
-  "cycle": 2,
+  "cycle": 0,
   "attempts": 0,
-  "pending": {
-    "kind": "meme",
-    "photo": "data/memes/img/927f37ac42690d2b.jpg",
-    "caption": "",
-    "ids": [],
-    "memeIds": [
-      "bing-927f37ac42690d2b"
-    ],
-    "hashes": []
-  },
-  "pending_kind": "meme",
+  "pending": null,
+  "pending_kind": null,
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -247,7 +238,8 @@
     "1271203",
     "1454239",
     "vk-mdk-1FW-GlZwdtHYVRTBfAjy1NOhrHGJ36ahIBmUTa-15vEOwTortSeel0TkhM9tuaDBZXkkacN4cfsE4lpIT5IxnYcR",
-    "bing-44269f0c4bd4b8a4"
+    "bing-44269f0c4bd4b8a4",
+    "bing-927f37ac42690d2b"
   ],
   "sent_hashes": [
     "8304ab2af1f720b637196b7d",
@@ -465,6 +457,6 @@
     "a01f8c73ab0e52b5c2742a41",
     "83465d44aa748c56953eb2ff"
   ],
-  "spoiler_counter": 8,
-  "updated_at": "2026-12-15T20:10:44.484Z"
+  "spoiler_counter": 9,
+  "updated_at": "2026-12-15T20:10:46.188Z"
 }
