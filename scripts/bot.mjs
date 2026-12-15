@@ -174,21 +174,11 @@ const GAY_MARKERS = [
   /нетрадиционн(?:ой|ая|ые) ориентац/i,
 ];
 
-// A genuine gay theme: same-sex love/sex/identity, not just a slur. Without
-// this, "Пидорасы!" shouted at football or at traffic police would pass as a
-// gay joke, which is exactly what the channel does not want. Patterns are
-// deliberately narrow: "друг друга" alone matched jokes about Alzheimer's and
-// urine tests, so the sexual/identity markers are spelled out.
-const GAY_THEME = [
-  /(?<![а-яё])гей(?![а-яё])|гей-|гейск/i,
-  /(?<![а-яё])ге[йя]м(?![а-яё])|(?<![а-яё])ге[йя]ми(?![а-яё])|(?<![а-яё])ге[йя]х(?![а-яё])/i,
-  /гомосек|мужелож|однопол|гомик/i,
-  /нетрадиционн(?:ой|ая|ые) ориентац/i,
-  /заднеприводн/i,
-  /минет|отсос|анальн/i,
-  /(?:спал|спит|спят|переспа(?:л|ла|ли)|жив[её]т|живут|целу(?:ет|ются)|траха(?:ет|ются))\s+(?:\S+\s+){0,3}(?:с\s+)?(?:мужик|парн|другом|друге|друг\s+друга|собутыльник)/i,
-  /(?:мужик|парень|парни|двое|два\s+парня|сосед)\S*\s+(?:\S+\s+){0,3}(?:любит|любят|влюб)/i,
-];
+// The theme check exists only to keep out accidental letter sequences
+// (Альцгеймер, "эге-ге-гей"), so it is the same marker list. Owner's call on
+// 15.12.2026: the slur used as a plain insult ("Пидорасы!" at football, at
+// traffic police) counts as a gay joke for this channel too.
+const GAY_THEME = GAY_MARKERS;
 
 export function isGayJoke(text) {
   if (!text) return false;
@@ -649,14 +639,27 @@ export function applyPost(state, post) {
 // The referer has to match the host: anekdot.ru's CDN wants its own site, VK's
 // CDN answers 404 when it sees a foreign referer.
 async function photoForm(post) {
-  const referer = /vkuserphoto|userapi|vk\.com/.test(post.photo) ? "https://vk.com/" : "https://www.anekdot.ru/";
-  const res = await fetch(post.photo, {
-    headers: { "user-agent": "Mozilla/5.0", referer },
-    signal: AbortSignal.timeout(30000),
-  });
-  if (!res.ok) throw Object.assign(new Error(`meme download failed: HTTP ${res.status}`), { status: 0 });
-  const bytes = await res.arrayBuffer();
-  const type = res.headers.get("content-type") || "image/jpeg";
+  let bytes;
+  let type = "image/jpeg";
+  // Pictures collected by collect-bing.mjs are committed to the repo, not
+  // hotlinked: those hosts block the runner and change their signatures.
+  if (!/^https?:/i.test(post.photo)) {
+    const { readFile } = await import("node:fs/promises");
+    const { dirname, join } = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+    const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+    bytes = await readFile(join(root, post.photo));
+    type = /\.png$/i.test(post.photo) ? "image/png" : /\.webp$/i.test(post.photo) ? "image/webp" : /\.gif$/i.test(post.photo) ? "image/gif" : "image/jpeg";
+  } else {
+    const referer = /vkuserphoto|userapi|vk\.com/.test(post.photo) ? "https://vk.com/" : "https://www.anekdot.ru/";
+    const res = await fetch(post.photo, {
+      headers: { "user-agent": "Mozilla/5.0", referer },
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!res.ok) throw Object.assign(new Error(`meme download failed: HTTP ${res.status}`), { status: 0 });
+    bytes = await res.arrayBuffer();
+    type = res.headers.get("content-type") || "image/jpeg";
+  }
   const ext = (post.photo.match(/\.(jpe?g|png|gif|webp)$/i) || [])[1] || "jpg";
   const form = new FormData();
   if (post.caption) {
