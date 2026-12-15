@@ -41,9 +41,12 @@ let withText = 0;
 for (const m of todo) {
   const ext = (m.img.match(/\.(jpe?g|png|gif)$/i) || [])[1] || "jpg";
   const file = join(TMP, `${m.id}.${ext}`);
+  // A referer only helps anekdot.ru. Sending it to VK's CDN is what made every
+  // VK picture fail to download, so match the referer to the host.
+  const referer = /vkuserphoto|userapi|vk\.com/.test(m.img) ? "https://vk.com/" : "https://www.anekdot.ru/";
   try {
     if (!existsSync(file)) {
-      const res = await fetch(m.img, { headers: { "user-agent": UA, referer: "https://www.anekdot.ru/" } });
+      const res = await fetch(m.img, { headers: { "user-agent": UA, referer } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       writeFileSync(file, Buffer.from(await res.arrayBuffer()));
     }
