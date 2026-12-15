@@ -21,6 +21,8 @@ mkdirSync(join(ROOT, "data"), { recursive: true });
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36";
 
 const CHANNELS = [
+  // Big channels first: the small ones above produce a handful of posts.
+  "Gif_Love_Gay", "clubRainbow",
   "gayhumor", "gay_humor", "gaymemes", "gay_memes", "lgbt_memes", "lgbtmemes",
   "pidor_jokes", "gayjokes", "gayshumor", "homohumor", "gay_anekdoty",
   "gay_prikol", "pidor_memes", "gayirl", "gayirlmemes", "poshlyi_yumor",
@@ -62,7 +64,9 @@ for (const chan of CHANNELS) {
     continue;
   }
   let added = 0;
-  for (const part of html.split('class="tgme_widget_message').slice(1)) {
+  // Split on the wrapper, not on "tgme_widget_message": the text div's class
+  // also starts with that prefix and would be cut away as a separator.
+  for (const part of html.split('class="tgme_widget_message_wrap').slice(1)) {
     const postM = /data-post="([^"]+)"/.exec(part);
     if (!postM) continue;
     const slug = postM[1]; // chan/123
