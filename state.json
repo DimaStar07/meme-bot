@@ -1,8 +1,18 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "data/memes/img/338e90542fef947e.jpg",
+    "caption": "<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "ids": [],
+    "memeIds": [
+      "bing-338e90542fef947e"
+    ],
+    "hashes": [],
+    "caption_html": true
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -466,5 +476,5 @@
     "8844a2e4c12543ce546a3100"
   ],
   "spoiler_counter": 11,
-  "updated_at": "2026-12-15T21:47:29.724Z"
+  "updated_at": "2026-12-15T22:02:51.042Z"
 }
