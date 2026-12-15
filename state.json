@@ -1,8 +1,17 @@
 {
   "cycle": 1,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "joke",
+    "text": "Интересно, почему во всех детских поликлиниках висят плакаты с\nАйболитом? Он же ветеринар!",
+    "ids": [
+      "474866"
+    ],
+    "hashes": [
+      "23a0c710680a8c88b5e2d08b"
+    ]
+  },
+  "pending_kind": "joke",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -409,5 +418,5 @@
     "f2546a5dffa10319a2bfc7d7",
     "235502e0433417ddc7a9ec30"
   ],
-  "updated_at": "2026-12-15T03:16:14.067Z"
+  "updated_at": "2026-12-15T03:44:21.585Z"
 }
