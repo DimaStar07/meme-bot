@@ -8,10 +8,12 @@
 // Usage: node scripts/collect-joy.mjs [--pages=15]
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = "C:/Users/staro/.config/opencode/biz/meme-bot";
-const POOL = ROOT + "/data/memes/pool.json";
-const IMGDIR = ROOT + "/data/memes/img";
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const POOL = join(ROOT, "data", "memes", "pool.json");
+const IMGDIR = join(ROOT, "data", "memes", "img");
 mkdirSync(IMGDIR, { recursive: true });
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
