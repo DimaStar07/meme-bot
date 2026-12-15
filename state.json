@@ -1,8 +1,17 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "https://sun9-82.vkuserphoto.ru/s/v1/ig2/1FW-GlZwdtHYVRTBfAjy1NOhrHGJ36ahIBmUTa-15vEOwTortSeel0TkhM9tuaDBZXkkacN4cfsE4lpIT5IxnYcR.jpg?quality=96&as=32x30,48x46,72x69,108x103,160x152,240x229,360x343,480x457,540x515,640x610,720x686,1000x953&from=bu&u=Iah6qQZ9Y6BAIQV8yrin9kvVdVae4fvmEw6aQtBHHy4&cs=1000x0",
+    "caption": "",
+    "ids": [],
+    "memeIds": [
+      "vk-mdk-1FW-GlZwdtHYVRTBfAjy1NOhrHGJ36ahIBmUTa-15vEOwTortSeel0TkhM9tuaDBZXkkacN4cfsE4lpIT5IxnYcR"
+    ],
+    "hashes": []
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -439,5 +448,5 @@
     "c3d5503ee37e8067bdfd0d3e"
   ],
   "spoiler_counter": 2,
-  "updated_at": "2026-12-15T19:56:35.856Z"
+  "updated_at": "2026-12-15T19:58:16.610Z"
 }
