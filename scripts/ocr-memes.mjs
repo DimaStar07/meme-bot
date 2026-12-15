@@ -41,19 +41,23 @@ let withText = 0;
 for (const m of todo) {
   const ext = (m.img.match(/\.(jpe?g|png|gif)$/i) || [])[1] || "jpg";
   const file = join(TMP, `${m.id}.${ext}`);
+  // Pictures collected by collect-bing.mjs / collect-joy.mjs are already in the
+  // repo, so no download is needed (and their hosts block the runner anyway).
+  const local = !/^https?:/i.test(m.img) ? join(ROOT, m.img) : null;
   // A referer only helps anekdot.ru. Sending it to VK's CDN is what made every
   // VK picture fail to download, so match the referer to the host.
   const referer = /vkuserphoto|userapi|vk\.com/.test(m.img) ? "https://vk.com/" : "https://www.anekdot.ru/";
   try {
-    if (!existsSync(file)) {
+    if (!local && !existsSync(file)) {
       const res = await fetch(m.img, { headers: { "user-agent": UA, referer } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       writeFileSync(file, Buffer.from(await res.arrayBuffer()));
     }
+    const src = local || file;
     // Upscaling tiny pictures raises OCR accuracy a lot; tesseract likes ~300 dpi.
     const text = execFileSync(
       "tesseract",
-      [file, "-", "-l", "rus", "--psm", "6"],
+      [src, "-", "-l", "rus", "--psm", "6"],
       { encoding: "utf8", maxBuffer: 4 * 1024 * 1024, timeout: 60000 }
     )
       .replace(/\r/g, "")
