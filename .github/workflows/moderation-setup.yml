@@ -14,7 +14,6 @@ on:
       worker_secret:
         description: "TG_WEBHOOK_SECRET used by the worker"
         required: true
-        default: "wh-memebot-2413c9f0b7d5a8e6"
         type: string
       action:
         description: "set | info | delete"
