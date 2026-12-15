@@ -20,6 +20,8 @@ import {
   MAX_ATTEMPTS,
   saveState,
   sendTelegram,
+  SPOILER_HTML,
+  spoilerDue,
   verifyBot,
 } from "./bot.mjs";
 
@@ -182,6 +184,18 @@ async function main() {
     if (!post) {
       retryOrAdvance(state, "no post could be built");
       return;
+    }
+    // Easter egg: every third post hides the channel's catchphrase behind a
+    // spoiler. Adding it at build time (not in the builders) keeps the rhythm
+    // in one place and applies to text posts and picture captions alike.
+    if (spoilerDue(state)) {
+      if (post.photo) {
+        post.caption = post.caption ? `${post.caption}\n\n${SPOILER_HTML}` : SPOILER_HTML;
+        post.caption_html = true;
+      } else {
+        const withSpoiler = `${post.text}\n\n${SPOILER_HTML}`;
+        if (withSpoiler.length <= TG_LIMIT) post.text = withSpoiler;
+      }
     }
     if (dryRun) {
       log("---- DRY RUN: message that would be sent ----");
