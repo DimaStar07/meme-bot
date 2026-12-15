@@ -22,4 +22,6 @@
 
 <b>Пасхалка:</b> каждое третье сообщение прячет под спойлером надпись. Нажми на размытие — увидишь.
 
+Все шутки ещё и на сайте (открывается без Telegram): <a href="https://ironichny-los.surge.sh/">ironichny-los.surge.sh</a>
+
 <b>@ironichny_los</b>
