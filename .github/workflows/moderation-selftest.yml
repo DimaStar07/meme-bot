@@ -1,7 +1,16 @@
 name: moderation-selftest
 # Manual-only: prove the moderator worker answers Telegram and enforces its rules.
+#
+# The webhook secret is an input, never a literal: this repository is public, so
+# a hardcoded secret would be readable by anyone and would let strangers inject
+# fake Telegram updates into the moderator.
 on:
   workflow_dispatch:
+    inputs:
+      worker_secret:
+        description: "TG_WEBHOOK_SECRET configured in the Cloudflare worker"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -17,9 +26,11 @@ jobs:
         run: curl -sS -m 20 -o /dev/null -w 'HTTP %{http_code}\n' -X POST https://meme-ping.pages.dev/tg/wrong -d '{}'
 
       - name: Webhook accepts a signed fake update
+        env:
+          WORKER_SECRET: ${{ inputs.worker_secret }}
         run: |
           curl -sS -m 20 -w '\nHTTP %{http_code}\n' -X POST \
-            "https://meme-ping.pages.dev/tg/wh-memebot-2413c9f0b7d5a8e6" \
+            "https://meme-ping.pages.dev/tg/$WORKER_SECRET" \
             -H 'content-type: application/json' \
             -d '{"update_id":1,"message":{"message_id":1,"date":1,"chat":{"id":-1005877346862,"type":"channel"},"from":{"id":1,"is_bot":false,"first_name":"Probe"},"text":"hello"}}'
 
