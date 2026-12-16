@@ -116,7 +116,11 @@ async function classify(batch) {
   throw lastErr;
 }
 
-const pool = JSON.parse(readFileSync(POOL, "utf8").replace(/^\uFEFF/, ""));
+// --queue=<file> restricts the run to a pre-filtered list (e.g. only the gay
+// candidates). The pool now holds ~30k jokes from several sites; sending all
+// of them to the model costs hours, and non-gay ones can never be posted.
+const SOURCE = args.queue ? join(root, args.queue) : POOL;
+const pool = JSON.parse(readFileSync(SOURCE, "utf8").replace(/^\uFEFF/, ""));
 const result = existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : {};
 // "unknown" means the model skipped the id (batch truncated, bad JSON). Those
 // must be retried, otherwise a third of the pool stays permanently unpostable.
