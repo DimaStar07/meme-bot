@@ -136,7 +136,7 @@ const pageHtml = (n) => {
 </header>
 ${jokeList(list, (n - 1) * PER_PAGE)}
 ${pager(n, pages.length)}
-<footer>Ещё шутки — <a href="${CHANNEL}">@ironichny_los</a>. Каждое третье сообщение в канале прячет пасхалку под спойлером.</footer>`;
+<footer><a href="/about.html">О канале</a> · Ещё шутки — <a href="${CHANNEL}">@ironichny_los</a></footer>`;
   return page({
     title,
     description,
@@ -204,6 +204,7 @@ for (const j of jokes) {
 
 const urls = [
   `${SITE}/`,
+  `${SITE}/about.html`,
   ...Array.from({ length: Math.max(0, pages.length - 1) }, (_, i) => `${SITE}/page/${i + 2}.html`),
   ...jokes.map((j) => `${SITE}/joke/${slug(j.id)}.html`),
 ];
@@ -217,6 +218,39 @@ ${urls.map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}
   "utf8"
 );
 writeFileSync(join(OUT, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`, "utf8");
+
+// A plain "about" page: search engines treat it as a trust signal, and a human
+// landing on a joke page from Google can check what this place is.
+writeFileSync(
+  join(OUT, "about.html"),
+  page({
+    title: "О канале «Гей-анекдоты»",
+    description: "Что это за канал, откуда берутся шутки и почему здесь только гей-юмор без новостей и политики.",
+    canonical: `${SITE}/about.html`,
+    body: `
+<header><h1>О канале</h1></header>
+<article class="joke">«Гей-анекдоты | Ироничный лось» — канал коротких шуток про геев: гей-парад, каминг-аут, гей-клуб, два парня на свидании, «пидор» как ругательство.
+
+Здесь нет новостей, политики, жалоб на власть и церковь. Только юмор.
+
+Новая шутка выходит каждые 30 минут. Каждое третье сообщение прячет пасхалку под спойлером. Под каждым постом есть кнопка «Переслать другу».
+
+Шутки берутся из открытых архивов анекдотов и дописываются моделью, а потом фильтруются: мусор, латиница, обрывки и повторы не доходят до ленты. Картинки-мемы — из открытых источников и собственной отрисовки.
+
+Всё то же самое можно читать без Telegram: этот сайт обновляется вместе с каналом.</article>
+<p style="margin-top:26px"><a class="cta" href="${CHANNEL}">Открыть канал в Telegram</a></p>
+<footer><a href="/">Все анекдоты</a> · <a href="${CHANNEL}">@ironichny_los</a></footer>`,
+    ld: {
+      "@context": "https://schema.org",
+      "@type": "AboutPage",
+      name: "О канале «Гей-анекдоты»",
+      url: `${SITE}/about.html`,
+      inLanguage: "ru",
+      isPartOf: { "@type": "WebSite", name: "Гей-анекдоты", url: `${SITE}/` },
+    },
+  }),
+  "utf8"
+);
 
 // RSS: joke aggregators, auto-reposters and Telegram mirrors subscribe to a
 // feed, not to a sitemap. Google can take months; a feed spreads within days
