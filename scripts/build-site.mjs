@@ -74,6 +74,8 @@ footer a{color:var(--accent)}
 .pager{display:flex;gap:16px;align-items:center;justify-content:center;margin:26px 0;font-size:15px}
 .pager a{color:var(--accent);text-decoration:none}
 .dim{color:var(--dim)}
+.share{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.cta2{background:transparent;border:1px solid var(--accent);color:var(--accent)}
 `;
 
 function page({ title, description, body, canonical, ld }) {
@@ -175,20 +177,27 @@ if (pages.length > 1) {
 
 for (const j of jokes) {
   const s = slug(j.id);
+  const pageUrl = `${SITE}/joke/${s}.html`;
+  // A share button is the whole viral loop on the web: a reader who laughs
+  // sends the link to a friend, and that friend is a new reader. The Telegram
+  // share URL opens the app's "forward to" picker directly.
+  const shareText = encodeURIComponent(j.text.slice(0, 200));
+  const shareLink = `https://t.me/share/url?url=${encodeURIComponent(pageUrl)}&text=${shareText}`;
   const body = `
 <header>
 <h1>Гей-анекдот</h1>
 </header>
 <article class="joke">${escapeHtml(j.text)}</article>
-<p style="margin-top:26px"><a class="cta" href="${CHANNEL}">Ещё шутки в Telegram</a></p>
-<footer><a href="/">Все анекдоты</a> · <a href="${CHANNEL}">@ironichny_los</a></footer>`;
+<p class="share"><a class="cta" href="${shareLink}" rel="nofollow">Переслать другу 🦌</a>
+<a class="cta cta2" href="${CHANNEL}">Ещё шутки в Telegram</a></p>
+<footer><a href="/">Все анекдоты</a> · <a href="/about.html">О канале</a> · <a href="${CHANNEL}">@ironichny_los</a></footer>`;
   writeFileSync(
     join(OUT, "joke", `${s}.html`),
     page({
       title: `${j.text.slice(0, 60).replace(/\n/g, " ")}… — гей-анекдот`,
       description: j.text.slice(0, 150).replace(/\n/g, " "),
       body,
-      canonical: `${SITE}/joke/${s}.html`,
+      canonical: pageUrl,
       ld: {
         "@context": "https://schema.org",
         "@type": "Quotation",
