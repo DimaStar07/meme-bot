@@ -69,6 +69,11 @@ h1{font-size:30px;line-height:1.2;margin:0 0 10px}
 .num{color:var(--dim);font-size:13px;margin-bottom:6px}
 footer{margin-top:40px;color:var(--dim);font-size:14px}
 footer a{color:var(--accent)}
+.jl{color:inherit;text-decoration:none}
+.jl:hover{text-decoration:underline}
+.pager{display:flex;gap:16px;align-items:center;justify-content:center;margin:26px 0;font-size:15px}
+.pager a{color:var(--accent);text-decoration:none}
+.dim{color:var(--dim)}
 `;
 
 function page({ title, description, body, canonical, ld }) {
@@ -91,48 +96,82 @@ function page({ title, description, body, canonical, ld }) {
 </html>`;
 }
 
-const indexBody = `
+const PER_PAGE = 50;
+const pages = [];
+for (let i = 0; i < jokes.length; i += PER_PAGE) pages.push(jokes.slice(i, i + PER_PAGE));
+
+function pager(current, total) {
+  if (total <= 1) return "";
+  const link = (n) => (n === 1 ? "/" : `/page/${n}.html`);
+  const parts = [];
+  if (current > 1) parts.push(`<a href="${link(current - 1)}">← Новее</a>`);
+  parts.push(`<span class="dim">Страница ${current} из ${total}</span>`);
+  if (current < total) parts.push(`<a href="${link(current + 1)}">Старее →</a>`);
+  return `<nav class="pager">${parts.join(" ")}</nav>`;
+}
+
+const jokeList = (list, offset) =>
+  list
+    .map(
+      (j, i) =>
+        `<article class="joke"><div class="num">№${offset + i + 1}</div><a class="jl" href="/joke/${slug(j.id)}.html">${escapeHtml(j.text)}</a></article>`
+    )
+    .join("\n");
+
+const pageHtml = (n) => {
+  const list = pages[n - 1];
+  const title =
+    n === 1
+      ? "Гей-анекдоты — свежие шутки каждый день"
+      : `Гей-анекдоты — страница ${n}`;
+  const description =
+    n === 1
+      ? "Коллекция коротких гей-анекдотов: гей-парад, гей-клуб, каминг-аут, два парня на свидании. Каждый день новые шутки в Telegram-канале @ironichny_los."
+      : `Гей-анекдоты, страница ${n}: шутки ${(n - 1) * PER_PAGE + 1}–${Math.min(n * PER_PAGE, jokes.length)} из ${jokes.length}.`;
+  const body = `
 <header>
-<h1>Гей-анекдоты — свежие каждый день</h1>
+<h1>${n === 1 ? "Гей-анекдоты — свежие каждый день" : `Гей-анекдоты — страница ${n}`}</h1>
 <p class="lead">Короткие шутки про геев, гей-парады, каминг-аут и всё, над чем смеётся сам канал. Только юмор, без новостей и политики.</p>
 <a class="cta" href="${CHANNEL}">Открыть канал в Telegram</a>
 </header>
-${jokes
-  .map(
-    (j, i) => `<article class="joke"><div class="num">№${i + 1}</div>${escapeHtml(j.text)}</article>`
-  )
-  .join("\n")}
+${jokeList(list, (n - 1) * PER_PAGE)}
+${pager(n, pages.length)}
 <footer>Ещё шутки — <a href="${CHANNEL}">@ironichny_los</a>. Каждое третье сообщение в канале прячет пасхалку под спойлером.</footer>`;
-
-writeFileSync(
-  join(OUT, "index.html"),
-  page({
-    title: "Гей-анекдоты — свежие шутки каждый день",
-    description: "Коллекция коротких гей-анекдотов: гей-парад, гей-клуб, каминг-аут, два парня на свидании. Каждый день новые шутки в Telegram-канале @ironichny_los.",
-    body: indexBody,
-    canonical: `${SITE}/`,
+  return page({
+    title,
+    description,
+    body,
+    canonical: n === 1 ? `${SITE}/` : `${SITE}/page/${n}.html`,
     ld: {
       "@context": "https://schema.org",
       "@type": "CollectionPage",
-      name: "Гей-анекдоты — свежие шутки каждый день",
-      description: "Коллекция коротких гей-анекдотов: гей-парад, гей-клуб, каминг-аут, два парня на свидании.",
-      url: `${SITE}/`,
+      name: title,
+      description,
+      url: n === 1 ? `${SITE}/` : `${SITE}/page/${n}.html`,
       inLanguage: "ru",
       isPartOf: { "@type": "WebSite", name: "Гей-анекдоты", url: `${SITE}/` },
       mainEntity: {
         "@type": "ItemList",
-        numberOfItems: jokes.length,
-        itemListElement: jokes.slice(0, 20).map((j, i) => ({
+        numberOfItems: list.length,
+        itemListElement: list.slice(0, 20).map((j, i) => ({
           "@type": "ListItem",
-          position: i + 1,
+          position: (n - 1) * PER_PAGE + i + 1,
           url: `${SITE}/joke/${slug(j.id)}.html`,
         })),
       },
       sameAs: [CHANNEL],
     },
-  }),
-  "utf8"
-);
+  });
+};
+
+writeFileSync(join(OUT, "index.html"), pageHtml(1), "utf8");
+if (pages.length > 1) {
+  const { mkdirSync } = await import("node:fs");
+  mkdirSync(join(OUT, "page"), { recursive: true });
+  for (let n = 2; n <= pages.length; n++) {
+    writeFileSync(join(OUT, "page", `${n}.html`), pageHtml(n), "utf8");
+  }
+}
 
 for (const j of jokes) {
   const s = slug(j.id);
@@ -163,7 +202,11 @@ for (const j of jokes) {
   );
 }
 
-const urls = [`${SITE}/`, ...jokes.map((j) => `${SITE}/joke/${slug(j.id)}.html`)];
+const urls = [
+  `${SITE}/`,
+  ...Array.from({ length: Math.max(0, pages.length - 1) }, (_, i) => `${SITE}/page/${i + 2}.html`),
+  ...jokes.map((j) => `${SITE}/joke/${slug(j.id)}.html`),
+];
 writeFileSync(
   join(OUT, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>
