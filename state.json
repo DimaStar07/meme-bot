@@ -1,8 +1,17 @@
 {
   "cycle": 1,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "joke",
+    "text": "- Я гей.\n- И что?\n- А то ты дарил мне духи, думая, что мне приятно.\n- Да, я сам их нюхал!\n\n#гейанекдоты #гейюмор",
+    "ids": [
+      "gen-262"
+    ],
+    "hashes": [
+      "0445e270c0b7db6e8e0966cd"
+    ]
+  },
+  "pending_kind": "joke",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -518,5 +527,5 @@
     "dc82be53e251ad583424d111"
   ],
   "spoiler_counter": 28,
-  "updated_at": "2026-12-16T09:26:31.627Z"
+  "updated_at": "2026-12-16T09:56:11.985Z"
 }
