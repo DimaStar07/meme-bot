@@ -94,22 +94,22 @@ async function call(method, payload) {
       console.log(JSON.stringify(cmds, null, 2));
       break;
     }
-    case "reactions": {
-      // One-tap reactions are the cheapest engagement there is. A "like" is far
-      // more likely than a forward, and Telegram surfaces channels with
-      // reactions higher in search and recommendations.
-      const list = [
-        { type: "emoji", emoji: "👍" },
-        { type: "emoji", emoji: "😂" },
-        { type: "emoji", emoji: "🔥" },
-        { type: "emoji", emoji: "❤" },
-        { type: "emoji", emoji: "🦌" },
-      ];
-      await call("setChatAvailableReactions", {
+    case "poll": {
+      // A poll is the lowest-effort engagement format there is: one tap, no
+      // typing, and Telegram shows the result immediately. Options are passed
+      // as "A|B" in TEXT; a poll every few days keeps the feed from feeling
+      // like a one-way broadcast.
+      const parts = text.split("|").map((s) => s.trim()).filter(Boolean);
+      if (parts.length < 2) throw new Error("TEXT must be 'question|option A|option B'");
+      const [question, ...options] = parts;
+      const msg = await call("sendPoll", {
         chat_id: chatId,
-        available_reactions: list,
+        question,
+        options: options.map((o) => ({ text: o.slice(0, 100) })),
+        is_anonymous: false,
+        allows_multiple_answers: false,
       });
-      console.log("[ok] reactions enabled:", list.map((r) => r.emoji).join(" "));
+      console.log(`[ok] poll sent as message ${msg.message_id}`);
       break;
     }
     case "stats": {
