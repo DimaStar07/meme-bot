@@ -175,6 +175,59 @@ ${urls.map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}
 );
 writeFileSync(join(OUT, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`, "utf8");
 
+// RSS: joke aggregators, auto-reposters and Telegram mirrors subscribe to a
+// feed, not to a sitemap. Google can take months; a feed spreads within days
+// because other people's bots poll it on their own schedule.
+function xml(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+const FEED_N = Math.min(jokes.length, 100);
+writeFileSync(
+  join(OUT, "feed.xml"),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>Гей-анекдоты — свежие шутки</title>
+<link>${SITE}/</link>
+<atom:link href="${SITE}/feed.xml" rel="self" type="application/rss+xml"/>
+<description>Короткие гей-анекдоты и мемы. Новые каждый день.</description>
+<language>ru</language>
+<lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+${jokes
+  .slice(0, FEED_N)
+  .map(
+    (j) => `<item>
+<title>${xml(j.text.split("\n")[0].slice(0, 90))}</title>
+<link>${SITE}/joke/${slug(j.id)}.html</link>
+<guid isPermaLink="true">${SITE}/joke/${slug(j.id)}.html</guid>
+<description>${xml(j.text)}</description>
+<pubDate>${new Date().toUTCString()}</pubDate>
+</item>`
+  )
+  .join("\n")}
+</channel>
+</rss>
+`,
+  "utf8"
+);
+// Point the HTML head at the feed so readers discover it automatically.
+for (const f of ["index.html"]) {
+  const p = join(OUT, f);
+  let h = readFileSync(p, "utf8");
+  if (!h.includes("application/rss+xml")) {
+    h = h.replace(
+      "</head>",
+      `<link rel="alternate" type="application/rss+xml" title="Гей-анекдоты" href="${SITE}/feed.xml">\n</head>`
+    );
+    writeFileSync(p, h, "utf8");
+  }
+}
+
 // IndexNow: the key file proves domain ownership, scripts/submit-indexnow.mjs
 // then pushes every URL to Bing/Yandex at once.
 const INDEXNOW_KEY = "8f3a1c2b9d4e5f60718293a4b5c6d7e8";
