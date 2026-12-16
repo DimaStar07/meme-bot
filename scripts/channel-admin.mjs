@@ -106,7 +106,9 @@ async function call(method, payload) {
         chat_id: chatId,
         question,
         options: options.map((o) => ({ text: o.slice(0, 100) })),
-        is_anonymous: false,
+        // Channel chats reject non-anonymous polls (HTTP 400), so this cannot
+        // be a setting: it is always anonymous in a broadcast channel.
+        is_anonymous: true,
         allows_multiple_answers: false,
       });
       console.log(`[ok] poll sent as message ${msg.message_id}`);
