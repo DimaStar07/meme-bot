@@ -1,18 +1,8 @@
 {
-  "cycle": 2,
+  "cycle": 0,
   "attempts": 0,
-  "pending": {
-    "kind": "meme",
-    "photo": "data/memes/img/card-569252.png",
-    "caption": "#гейанекдоты #гейюмор #геймемы\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "ids": [],
-    "memeIds": [
-      "card-569252"
-    ],
-    "hashes": [],
-    "caption_html": true
-  },
-  "pending_kind": "meme",
+  "pending": null,
+  "pending_kind": null,
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -288,7 +278,8 @@
     "card-513869",
     "card-395023",
     "card-gen-257",
-    "vk-mdk-Yb4Nb2iwPE8VxuNCIzBX08bEwGSF7yjtaANH97pvjVQ_NK211PTqL8bdJiUZzD2ETTdP_aqf4LFj6w"
+    "vk-mdk-Yb4Nb2iwPE8VxuNCIzBX08bEwGSF7yjtaANH97pvjVQ_NK211PTqL8bdJiUZzD2ETTdP_aqf4LFj6w",
+    "card-569252"
   ],
   "sent_hashes": [
     "8304ab2af1f720b637196b7d",
@@ -538,6 +529,6 @@
     "a139bafa89525a3a67a59834",
     "1f5422c5ac3698236501793f"
   ],
-  "spoiler_counter": 32,
-  "updated_at": "2026-12-16T17:26:31.332Z"
+  "spoiler_counter": 33,
+  "updated_at": "2026-12-16T17:26:33.005Z"
 }
