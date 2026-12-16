@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isGayJoke, isPolitical } from "./bot.mjs";
+import { isGayJoke, isPolitical, normalizeKey } from "./bot.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const POOL = join(ROOT, "data", "pool.json");
@@ -33,11 +33,22 @@ const ratings = pool.map((j) => j.plus || 0).filter((p) => p > 0).sort((a, b) =>
 const median = ratings[Math.floor(ratings.length / 2)] || 0;
 
 const have = new Set(pool.map((j) => String(j.id)));
+// Duplicates by text matter as much as by id: the generator can rephrase a
+// joke it already produced in an earlier run, and the same joke under two ids
+// would be posted twice in the feed.
+const seenText = new Set(pool.map((j) => normalizeKey(j.text)));
 let added = 0;
+let dupText = 0;
 for (const j of gen) {
   const id = String(j.id);
   if (have.has(id)) continue;
   if (!isGayJoke(j.text) || isPolitical(j.text)) continue;
+  const key = normalizeKey(j.text);
+  if (seenText.has(key)) {
+    dupText++;
+    continue;
+  }
+  seenText.add(key);
   have.add(id);
   const entry = { ...j, id, plus: median };
   pool.push(entry);
@@ -54,4 +65,4 @@ if (added > 0) {
 const postable = pool.filter(
   (j) => (filter[String(j.id)] || {}).verdict === "ok" && isGayJoke(j.text || "") && !isPolitical(j.text || "")
 ).length;
-console.log(`[ok] merged ${added} generated jokes | pool ${pool.length} | postable ${postable}`);
+console.log(`[ok] merged ${added} generated jokes (${dupText} text duplicates skipped) | pool ${pool.length} | postable ${postable}`);
