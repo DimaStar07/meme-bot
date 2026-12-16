@@ -211,6 +211,34 @@ export function truncate(text, limit = TG_LIMIT) {
   return text.slice(0, limit - 1).replace(/\s+\S*$/, "") + "…";
 }
 
+export function hashtagsFor(text, kind = "joke") {
+  const t = String(text || "").toLowerCase();
+  const tags = [];
+  // Broad tags always apply: these are the queries people actually type.
+  tags.push("#гейанекдоты");
+  tags.push("#гейюмор");
+  if (kind === "meme" || kind === "digest") tags.push("#геймемы");
+  // One topic tag chosen from the joke itself, so search finds the concrete
+  // thing ("гей-парад", "каминг-аут"), not just the generic feed name.
+  const topic =
+    /гей[- ]парад|парад/.test(t) ? "#гейпарад"
+    : /каминг[- ]?аут|признал|призналс/.test(t) ? "#камингаут"
+    : /гей[- ]клуб|клуб/.test(t) ? "#гейклуб"
+    : /свидан|встреча/.test(t) ? "#свидание"
+    : /свадьб|жен[аи]/.test(t) ? "#гейсвадьба"
+    : /работ|начальник|шеф|коллег/.test(t) ? "#работа"
+    : /родител|мама|мать|папа|отец|бабушк/.test(t) ? "#родители"
+    : /интернет|приложен|тикток|tinder|tinder/i.test(t) ? "#знакомства"
+    : /арми|военн/.test(t) ? "#армия"
+    : /врач|доктор|больниц|аптек/.test(t) ? "#врач"
+    : /спортзал|фитнес|качалк|тренажер/.test(t) ? "#спортзал"
+    : null;
+  if (topic && !tags.includes(topic)) tags.push(topic);
+  // At most three: a wall of tags looks like spam and Telegram search does not
+  // reward it.
+  return tags.slice(0, 3).join(" ");
+}
+
 // Build a message: truncate raw body first, then escape, then fit the
 // result into the Telegram limit. Never cuts an HTML entity in half.
 export function buildMessage(headerHtml, body, footerHtml = "", limit = TG_LIMIT) {
