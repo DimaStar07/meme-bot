@@ -440,6 +440,32 @@ const MEMES_PATH = join(ROOT, "data", "memes", "pool.json");
 
 let memesCache = null;
 
+// A picture caption must be a sentence or a dialogue, not a pile of fragments.
+// OCR of a collage yields many very short "lines" ("@—", "П", "©", "му"), which
+// is the signature of a screenshot grid rather than a meme with a caption.
+function isReadableCaption(m) {
+  const src = String(m.source || "");
+  // Hand-made cards always pass: their text is the joke itself.
+  if (src.startsWith("card:")) return true;
+  const text = String(m.text || "").trim();
+  if (!text) return false;
+  const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return false;
+  const short = lines.filter((l) => l.length < 4).length;
+  // More than a third of the lines being 1-3 characters means OCR noise.
+  if (lines.length >= 4 && short / lines.length > 0.34) return false;
+  // At least one line must look like real words.
+  const words = text.split(/\s+/).filter((w) => w.replace(/[^\p{L}]/gu, "").length >= 3);
+  if (words.length < 3) return false;
+  // Cyrillic share: a gay joke for a Russian channel is written in Russian.
+  const letters = text.replace(/[^\p{L}]/gu, "");
+  if (letters.length >= 20) {
+    const cyr = (letters.match(/[а-яё]/gi) || []).length;
+    if (cyr / letters.length < 0.5) return false;
+  }
+  return true;
+}
+
 export function loadMemes() {
   if (memesCache) return memesCache;
   if (!existsSync(MEMES_PATH)) return [];
@@ -447,6 +473,12 @@ export function loadMemes() {
   if (!Array.isArray(items)) return [];
   memesCache = items
     .filter((m) => m.verdict === "ok" && m.img)
+    // A crawled picture is only usable if its caption reads as a sentence.
+    // Bing image search returns collages, cropped fragments and screenshots of
+    // someone else's chat: OCR finds "text" in them, the classifier calls them
+    // a joke, and the feed gets an unreadable blob. The cheap check catches it:
+    // too many short fragments per line means a collage, not a caption.
+    .filter((m) => isReadableCaption(m))
     .map((m) => ({
       id: String(m.id),
       img: m.img,
