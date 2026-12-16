@@ -483,16 +483,24 @@ export function buildMeme(state) {
   // needs no new state field and stays correct across restarts.
   const vk = fresh.filter((m) => m.source.startsWith("vk:"));
   const local = fresh.filter((m) => m.source.startsWith("bing:") || m.source.startsWith("joy:"));
-  const other = fresh.filter((m) => !m.source.startsWith("vk:") && !m.source.startsWith("bing:") && !m.source.startsWith("joy:"));
+  // Joke cards are rendered from the channel's own best jokes: they are the
+  // most reliable material, so they get their own queue instead of being
+  // lumped into "other" where 150 of them would drown everything else.
+  const cards = fresh.filter((m) => m.source.startsWith("card:"));
+  const other = fresh.filter(
+    (m) => !m.source.startsWith("vk:") && !m.source.startsWith("bing:") && !m.source.startsWith("joy:") && !m.source.startsWith("card:")
+  );
   const publishedIds = state.published_meme_ids || [];
   const doneOf = (prefixes) => publishedIds.filter((id) => prefixes.some((p) => String(id).startsWith(p))).length;
   const doneLocal = doneOf(["bing-", "joy-"]);
   const doneVk = doneOf(["vk-"]);
-  const doneOther = publishedIds.length - doneLocal - doneVk;
+  const doneCards = doneOf(["card-"]);
+  const doneOther = publishedIds.length - doneLocal - doneVk - doneCards;
   // The source with the fewest posts so far goes next; ties keep the order
-  // local -> vk -> other so the new pictures reach the feed early.
+  // local -> card -> vk -> other so the new material reaches the feed early.
   const order = [
     { done: doneLocal, list: local },
+    { done: doneCards, list: cards },
     { done: doneVk, list: vk },
     { done: doneOther, list: other },
   ].filter((s) => s.list.length > 0);
