@@ -48,11 +48,17 @@ jobs:
       - name: Merge into the pool
         run: node scripts/merge-generated.mjs
 
+      - name: Drop unusable generations
+        run: node scripts/clean-generated.mjs
+
+      - name: Rerank the best jokes for the site
+        run: node scripts/rank-jokes.mjs --limit=300
+
       - name: Commit
         run: |
           git config user.name "meme-bot"
           git config user.email "meme-bot@users.noreply.github.com"
-          git add data/generated.json data/pool.json data/pool-filter.json
+          git add data/generated.json data/pool.json data/pool-filter.json data/best-jokes.json
           git diff --staged --quiet || git commit -m "chore: more generated jokes"
           git pull --rebase origin main || true
           git push origin main
