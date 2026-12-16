@@ -1,8 +1,18 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "https://sun9-39.vkuserphoto.ru/s/v1/ig1/Yb4Nb2iwPE8VxuNCIzBX08bEwGSF7yjtaANH97pvjVQ_NK211PTqL8bdJiUZzD2ETTdP_aqf4LFj6w.jpg?quality=96&as=32x43,48x65,72x98,108x147,160x217,240x326,360x489,480x652,540x734,640x869,720x978,1080x1467,1280x1739,1440x1956,1590x2160&from=bu&u=c38rozwTXDM7BF2lE3gSWZsbIXW1vFuDGA67RrglkNQ&cs=640x0",
+    "caption": "#гейанекдоты #гейюмор #геймемы\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "ids": [],
+    "memeIds": [
+      "vk-mdk-Yb4Nb2iwPE8VxuNCIzBX08bEwGSF7yjtaANH97pvjVQ_NK211PTqL8bdJiUZzD2ETTdP_aqf4LFj6w"
+    ],
+    "hashes": [],
+    "caption_html": true
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -520,5 +530,5 @@
     "0445e270c0b7db6e8e0966cd"
   ],
   "spoiler_counter": 29,
-  "updated_at": "2026-12-16T09:56:14.218Z"
+  "updated_at": "2026-12-16T15:56:29.915Z"
 }
