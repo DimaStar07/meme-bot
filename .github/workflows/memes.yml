@@ -70,6 +70,12 @@ jobs:
       - name: OCR captions
         run: node scripts/ocr-memes.mjs --limit=1500
 
+      - name: Render joke cards
+        # Picture posts must not depend on what Bing happened to return: the
+        # best jokes are drawn as dark typographic cards and join the pool as
+        # ordinary "ok" pictures.
+        run: node scripts/make-cards.mjs --limit=40
+
       - name: Classify memes
         env:
           # Stored as a repository *variable*, not a secret: this account's
