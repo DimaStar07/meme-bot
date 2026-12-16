@@ -1,0 +1,146 @@
+// Build a small public landing page for the channel: the jokes themselves,
+// each one its own URL, so the site can rank for "гей анекдоты" and push
+// visitors into Telegram.
+//
+// The page is generated from the same pool the bot posts, so there is no
+// second content source to maintain. Only "ok" verdicts are used.
+//
+// Output: site/index.html, site/joke/<id>.html, site/sitemap.xml, site/robots.txt
+//
+// Usage: node scripts/build-site.mjs [--limit=200]
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { isGayJoke, isPolitical, escapeHtml } from "./bot.mjs";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = join(ROOT, "site");
+const SITE = "https://ironichny-los.surge.sh";
+const CHANNEL = "https://t.me/ironichny_los";
+
+const args = Object.fromEntries(
+  process.argv.slice(2).map((a) => {
+    const [k, v] = a.replace(/^--/, "").split("=");
+    return [k, v ?? true];
+  })
+);
+const LIMIT = Number(args.limit || 300);
+
+const pool = JSON.parse(readFileSync(join(ROOT, "data", "pool.json"), "utf8").replace(/^\uFEFF/, ""));
+const filter = JSON.parse(readFileSync(join(ROOT, "data", "pool-filter.json"), "utf8").replace(/^\uFEFF/, ""));
+
+const jokes = pool
+  .filter((j) => (filter[String(j.id)] || {}).verdict === "ok")
+  .filter((j) => isGayJoke(j.text) && !isPolitical(j.text))
+  .filter((j) => j.text.length >= 40 && j.text.length <= 900)
+  .sort((a, b) => (b.plus || 0) - (a.plus || 0))
+  .slice(0, LIMIT);
+
+if (jokes.length === 0) {
+  console.error("[error] no jokes to build the site from");
+  process.exit(1);
+}
+
+mkdirSync(join(OUT, "joke"), { recursive: true });
+
+const slug = (id) => String(id).replace(/[^a-zA-Z0-9_-]/g, "");
+
+const STYLE = `
+:root{--bg:#0f0f12;--card:#17171c;--ink:#ececf1;--dim:#9a9aa6;--accent:#ffcf4d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:32px 20px 80px}
+header{padding:24px 0 8px}
+h1{font-size:30px;line-height:1.2;margin:0 0 10px}
+.lead{color:var(--dim);margin:0 0 26px}
+.cta{display:inline-block;background:var(--accent);color:#161616;font-weight:700;text-decoration:none;padding:13px 22px;border-radius:12px}
+.cta:hover{filter:brightness(1.08)}
+.joke{background:var(--card);border-radius:14px;padding:20px 22px;margin:0 0 14px;white-space:pre-wrap}
+.joke a{color:var(--accent)}
+.num{color:var(--dim);font-size:13px;margin-bottom:6px}
+footer{margin-top:40px;color:var(--dim);font-size:14px}
+footer a{color:var(--accent)}
+`;
+
+function page({ title, description, body, canonical }) {
+  return `<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(title)}</title>
+<meta name="description" content="${escapeHtml(description)}">
+<link rel="canonical" href="${canonical}">
+<meta property="og:title" content="${escapeHtml(title)}">
+<meta property="og:description" content="${escapeHtml(description)}">
+<meta property="og:type" content="website">
+<meta property="og:image" content="${SITE}/og.png">
+<style>${STYLE}</style>
+</head>
+<body><div class="wrap">${body}</div></body>
+</html>`;
+}
+
+const indexBody = `
+<header>
+<h1>Гей-анекдоты — свежие каждый день</h1>
+<p class="lead">Короткие шутки про геев, гей-парады, каминг-аут и всё, над чем смеётся сам канал. Только юмор, без новостей и политики.</p>
+<a class="cta" href="${CHANNEL}">Открыть канал в Telegram</a>
+</header>
+${jokes
+  .map(
+    (j, i) => `<article class="joke"><div class="num">№${i + 1}</div>${escapeHtml(j.text)}</article>`
+  )
+  .join("\n")}
+<footer>Ещё шутки — <a href="${CHANNEL}">@ironichny_los</a>. Каждое третье сообщение в канале прячет пасхалку под спойлером.</footer>`;
+
+writeFileSync(
+  join(OUT, "index.html"),
+  page({
+    title: "Гей-анекдоты — свежие шутки каждый день",
+    description: "Коллекция коротких гей-анекдотов: гей-парад, гей-клуб, каминг-аут, два парня на свидании. Каждый день новые шутки в Telegram-канале @ironichny_los.",
+    body: indexBody,
+    canonical: `${SITE}/`,
+  }),
+  "utf8"
+);
+
+for (const j of jokes) {
+  const s = slug(j.id);
+  const body = `
+<header>
+<h1>Гей-анекдот</h1>
+</header>
+<article class="joke">${escapeHtml(j.text)}</article>
+<p style="margin-top:26px"><a class="cta" href="${CHANNEL}">Ещё шутки в Telegram</a></p>
+<footer><a href="/">Все анекдоты</a> · <a href="${CHANNEL}">@ironichny_los</a></footer>`;
+  writeFileSync(
+    join(OUT, "joke", `${s}.html`),
+    page({
+      title: `${j.text.slice(0, 60).replace(/\n/g, " ")}… — гей-анекдот`,
+      description: j.text.slice(0, 150).replace(/\n/g, " "),
+      body,
+      canonical: `${SITE}/joke/${s}.html`,
+    }),
+    "utf8"
+  );
+}
+
+const urls = [`${SITE}/`, ...jokes.map((j) => `${SITE}/joke/${slug(j.id)}.html`)];
+writeFileSync(
+  join(OUT, "sitemap.xml"),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}
+</urlset>
+`,
+  "utf8"
+);
+writeFileSync(join(OUT, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`, "utf8");
+
+// IndexNow: the key file proves domain ownership, scripts/submit-indexnow.mjs
+// then pushes every URL to Bing/Yandex at once.
+const INDEXNOW_KEY = "8f3a1c2b9d4e5f60718293a4b5c6d7e8";
+writeFileSync(join(OUT, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY, "ascii");
+
+console.log(`[ok] site built: 1 index + ${jokes.length} joke pages + sitemap`);
