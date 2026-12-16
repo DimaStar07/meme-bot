@@ -329,6 +329,10 @@ const POOL_PATH = join(ROOT, "data", "pool.json");
 // = punchline needs a real event of the last ~5 years; "complaint" = grievance
 // about current politics/laws/corruption with no punchline. Only "ok" is posted.
 const POOL_FILTER_PATH = join(ROOT, "data", "pool-filter.json");
+// Quality ranking from scripts/rank-jokes.mjs: id -> score. Without it the feed
+// orders by the archive's raw rating, which mixes in one-liners and non-gay
+// leftovers that happen to mention the topic.
+const BEST_PATH = join(ROOT, "data", "best-jokes.json");
 
 let poolCache = null;
 
@@ -341,11 +345,17 @@ export function loadPool() {
   const verdicts = existsSync(POOL_FILTER_PATH)
     ? JSON.parse(readFileSync(POOL_FILTER_PATH, "utf8").replace(/^\uFEFF/, ""))
     : {};
+  const rank = existsSync(BEST_PATH)
+    ? new Map(JSON.parse(readFileSync(BEST_PATH, "utf8").replace(/^\uFEFF/, "")).map((j) => [String(j.id), j.score]))
+    : new Map();
   poolCache = items
     .map((j) => ({
       id: String(j.id),
       text: j.text,
       score: Number(j.plus) || 0,
+      // A ranked joke outranks an unranked one: the ranked set was scored on
+      // dialogue shape and punchline placement, which is what the channel is.
+      rank: rank.get(String(j.id)) ?? null,
       source: "pool",
       link: j.url || `https://www.anekdot.ru/id/${j.id}/`,
       verdict: (verdicts[String(j.id)] || {}).verdict || "unknown",
@@ -369,8 +379,12 @@ export function pickPoolJokes(state, { theme = null, limit = 1, maxLen = 900 } =
 
   const matched = theme ? pool.filter((j) => matchesTheme(j.text, theme)) : [];
   const source = matched.length >= limit ? matched : pool;
-  // Pool is already sorted by rating, so the first N are the best ones.
-  return source.slice(0, limit);
+  // A ranked joke beats an unranked one, then the quality score decides, then
+  // the archive rating. Ranking is rebuilt by scripts/rank-jokes.mjs; if it is
+  // missing, every rank is null and the order falls back to the rating.
+  return [...source]
+    .sort((a, b) => (b.rank ?? -1) - (a.rank ?? -1) || b.score - a.score)
+    .slice(0, limit);
 }
 
 export function buildPoolDigest(state) {
