@@ -76,6 +76,9 @@ function normKey(text) {
 const seen = new Set();
 const jokes = pool
   .filter((j) => (filter[String(j.id)] || {}).verdict === "ok")
+  // Generated jokes read like slop next to real archive material, so the site
+  // and the feed use only the archive. No new generations are ranked.
+  .filter((j) => !/^gen-/.test(String(j.id)))
   .filter((j) => isGayJoke(j.text) && !isPolitical(j.text))
   .map((j) => ({ id: String(j.id), text: j.text, plus: j.plus || 0, score: score(j) }))
   .sort((a, b) => b.score - a.score)

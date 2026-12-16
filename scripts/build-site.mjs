@@ -8,7 +8,7 @@
 // Output: site/index.html, site/joke/<id>.html, site/sitemap.xml, site/robots.txt
 //
 // Usage: node scripts/build-site.mjs [--limit=200]
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isGayJoke, isPolitical, escapeHtml } from "./bot.mjs";
@@ -51,6 +51,13 @@ if (jokes.length === 0) {
 }
 
 mkdirSync(join(OUT, "joke"), { recursive: true });
+// Rebuild is the source of truth: old joke/og pages from the previous top list
+// must not linger (generated jokes were retired and left dead pages behind).
+for (const dir of ["joke", "page"]) {
+  const p = join(OUT, dir);
+  if (!existsSync(p)) continue;
+  for (const f of readdirSync(p)) if (f.endsWith(".html") || f.endsWith(".png")) unlinkSync(join(p, f));
+}
 
 const slug = (id) => String(id).replace(/[^a-zA-Z0-9_-]/g, "");
 
@@ -236,6 +243,9 @@ for (const j of jokes) {
 
 const temaDir = join(OUT, "tema");
 mkdirSync(temaDir, { recursive: true });
+// Drop pages from previous builds: a topic that no longer has 5 archive jokes
+// would otherwise stay online with dead links.
+for (const f of readdirSync(temaDir)) if (f.endsWith(".html")) unlinkSync(join(temaDir, f));
 
 for (const t of TOPICS) {
   const list = jokes.filter((j) => t.re.test(j.text)).slice(0, 60);

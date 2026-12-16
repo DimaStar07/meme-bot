@@ -401,6 +401,9 @@ export function pickPoolJokes(state, { theme = null, limit = 1, maxLen = 900 } =
   const pool = loadPool()
     .filter((j) => !published.has(j.id) && !hashes.has(textHash(j.text)))
     .filter((j) => j.text.length <= maxLen)
+    // Only real archive anecdotes: generated ones read as neural slop and were
+    // retired on 16.12.2026.
+    .filter((j) => !/^gen-/.test(String(j.id)))
     // The channel only posts gay jokes now. Everything else in the 5910-joke
     // archive stays available but unselected.
     .filter((j) => isGayJoke(j.text));
