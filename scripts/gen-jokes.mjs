@@ -179,7 +179,13 @@ for (let round = 0; round < Math.ceil(BATCHES / CONCURRENCY); round++) {
     break;
   }
   const angles = [];
-  for (let i = 0; i < CONCURRENCY; i++) angles.push(ANGLES[(round * CONCURRENCY + i) % ANGLES.length]);
+  for (let i = 0; i < CONCURRENCY; i++) {
+    // Shuffle the whole angle list per round and take the first few, instead of
+    // walking it in order. Cycling in order meant that after one restart the
+    // run started again at "церковь" and produced ten church jokes in a row.
+    if (!roundAngles.length) roundAngles = [...ANGLES].sort(() => Math.random() - 0.5);
+    angles.push(roundAngles.pop());
+  }
   const results = await Promise.all(angles.map((a) => generate(a, PER).catch(() => null)));
   results.forEach((jokes) => {
     if (!jokes) return;
