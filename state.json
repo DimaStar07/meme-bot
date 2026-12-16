@@ -1,8 +1,17 @@
 {
   "cycle": 1,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "joke",
+    "text": "- Привет, я гей.\n- Привет.\n- А то ты меня всегда обнимал, думая, что я не против.\n- Я и правда не думал, что ты против!\n\n#гейанекдоты #гейюмор",
+    "ids": [
+      "gen-256"
+    ],
+    "hashes": [
+      "67132e12b7f406f51409895e"
+    ]
+  },
+  "pending_kind": "joke",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -509,5 +518,5 @@
     "8637dea93d47efaddab41f54"
   ],
   "spoiler_counter": 25,
-  "updated_at": "2026-12-16T06:26:33.978Z"
+  "updated_at": "2026-12-16T06:39:40.210Z"
 }
