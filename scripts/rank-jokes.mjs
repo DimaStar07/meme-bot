@@ -61,11 +61,30 @@ function score(j) {
   return s;
 }
 
+// Same joke arrives from several archives with different dashes, quotes and
+// spacing ("гей-парад" vs "гей—парад"). Without dedup the top of the site is
+// the same punchline three times, which reads as a broken archive.
+function normKey(text) {
+  return String(text)
+    .toLowerCase()
+    .replace(/[—–−]/g, "-")
+    .replace(/[«»""„]/g, '"')
+    .replace(/[^\p{L}\p{N}]+/gu, "")
+    .slice(0, 220);
+}
+
+const seen = new Set();
 const jokes = pool
   .filter((j) => (filter[String(j.id)] || {}).verdict === "ok")
   .filter((j) => isGayJoke(j.text) && !isPolitical(j.text))
   .map((j) => ({ id: String(j.id), text: j.text, plus: j.plus || 0, score: score(j) }))
   .sort((a, b) => b.score - a.score)
+  .filter((j) => {
+    const k = normKey(j.text);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  })
   .slice(0, LIMIT);
 
 writeFileSync(join(ROOT, "data", "best-jokes.json"), JSON.stringify(jokes, null, 1) + "\n", "utf8");
