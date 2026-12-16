@@ -1,17 +1,8 @@
 {
-  "cycle": 1,
+  "cycle": 2,
   "attempts": 0,
-  "pending": {
-    "kind": "joke",
-    "text": "Урок толерантности в русской школе. Учитель спрашивает:\n- Дети, а вы знаете, кто такие геи?\nВова:\n- Знаем, это пидарасы.\n- А вот так говорить неприлично!\n- А в жопу е..ь значит прилично?",
-    "ids": [
-      "230556"
-    ],
-    "hashes": [
-      "7696e8742995ca0fd32eeedf"
-    ]
-  },
-  "pending_kind": "joke",
+  "pending": null,
+  "pending_kind": null,
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -245,7 +236,8 @@
     "244740",
     "395023",
     "1347843",
-    "580037"
+    "580037",
+    "230556"
   ],
   "published_meme_ids": [
     "1654150",
@@ -506,8 +498,9 @@
     "1c8d7bbd56d0b4992429ad27",
     "b77d9c6249105d482fca1d54",
     "4dab20e5facc308a85e99e90",
-    "8bb40ce2dbd8ef9f81b53915"
+    "8bb40ce2dbd8ef9f81b53915",
+    "7696e8742995ca0fd32eeedf"
   ],
-  "spoiler_counter": 22,
-  "updated_at": "2026-12-16T05:03:55.005Z"
+  "spoiler_counter": 23,
+  "updated_at": "2026-12-16T05:03:56.618Z"
 }
