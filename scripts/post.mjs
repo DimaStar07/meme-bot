@@ -16,6 +16,7 @@ import {
   buildMeme,
   buildPoolDigest,
   buildPoolJoke,
+  hashtagsFor,
   loadState,
   MAX_ATTEMPTS,
   saveState,
@@ -189,6 +190,19 @@ async function main() {
     // Easter egg: every third post hides the channel's catchphrase behind a
     // spoiler. Adding it at build time (not in the builders) keeps the rhythm
     // in one place and applies to text posts and picture captions alike.
+    // Hashtags are how people find a small channel inside Telegram search:
+    // nobody browses the catalog, but "гей анекдоты" is a real query. Two tags
+    // per post stay tasteful and cover the feed with searchable words.
+    const tags = hashtagsFor(post.kind === "meme" ? post.caption || "" : post.text, post.kind);
+    if (tags) {
+      if (post.photo) {
+        post.caption = post.caption ? `${post.caption}\n\n${tags}` : tags;
+        post.caption_html = true;
+      } else {
+        const withTags = `${post.text}\n\n${tags}`;
+        if (withTags.length <= TG_LIMIT) post.text = withTags;
+      }
+    }
     if (spoilerDue(state)) {
       if (post.photo) {
         post.caption = post.caption ? `${post.caption}\n\n${SPOILER_HTML}` : SPOILER_HTML;
