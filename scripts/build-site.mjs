@@ -71,7 +71,7 @@ footer{margin-top:40px;color:var(--dim);font-size:14px}
 footer a{color:var(--accent)}
 `;
 
-function page({ title, description, body, canonical }) {
+function page({ title, description, body, canonical, ld }) {
   return `<!doctype html>
 <html lang="ru">
 <head>
@@ -84,6 +84,7 @@ function page({ title, description, body, canonical }) {
 <meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:type" content="website">
 <meta property="og:image" content="${SITE}/og.png">
+<script type="application/ld+json">${JSON.stringify(ld)}</script>
 <style>${STYLE}</style>
 </head>
 <body><div class="wrap">${body}</div></body>
@@ -110,6 +111,25 @@ writeFileSync(
     description: "Коллекция коротких гей-анекдотов: гей-парад, гей-клуб, каминг-аут, два парня на свидании. Каждый день новые шутки в Telegram-канале @ironichny_los.",
     body: indexBody,
     canonical: `${SITE}/`,
+    ld: {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: "Гей-анекдоты — свежие шутки каждый день",
+      description: "Коллекция коротких гей-анекдотов: гей-парад, гей-клуб, каминг-аут, два парня на свидании.",
+      url: `${SITE}/`,
+      inLanguage: "ru",
+      isPartOf: { "@type": "WebSite", name: "Гей-анекдоты", url: `${SITE}/` },
+      mainEntity: {
+        "@type": "ItemList",
+        numberOfItems: jokes.length,
+        itemListElement: jokes.slice(0, 20).map((j, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          url: `${SITE}/joke/${slug(j.id)}.html`,
+        })),
+      },
+      sameAs: [CHANNEL],
+    },
   }),
   "utf8"
 );
@@ -130,6 +150,14 @@ for (const j of jokes) {
       description: j.text.slice(0, 150).replace(/\n/g, " "),
       body,
       canonical: `${SITE}/joke/${s}.html`,
+      ld: {
+        "@context": "https://schema.org",
+        "@type": "Quotation",
+        text: j.text,
+        inLanguage: "ru",
+        url: `${SITE}/joke/${s}.html`,
+        isPartOf: { "@type": "WebSite", name: "Гей-анекдоты", url: `${SITE}/` },
+      },
     }),
     "utf8"
   );
