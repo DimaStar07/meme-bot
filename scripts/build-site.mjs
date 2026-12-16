@@ -29,12 +29,21 @@ const LIMIT = Number(args.limit || 300);
 const pool = JSON.parse(readFileSync(join(ROOT, "data", "pool.json"), "utf8").replace(/^\uFEFF/, ""));
 const filter = JSON.parse(readFileSync(join(ROOT, "data", "pool-filter.json"), "utf8").replace(/^\uFEFF/, ""));
 
-const jokes = pool
-  .filter((j) => (filter[String(j.id)] || {}).verdict === "ok")
-  .filter((j) => isGayJoke(j.text) && !isPolitical(j.text))
-  .filter((j) => j.text.length >= 40 && j.text.length <= 900)
-  .sort((a, b) => (b.plus || 0) - (a.plus || 0))
-  .slice(0, LIMIT);
+// The landing page should show the funniest jokes, not the top-rated archive
+// ones: rank-jokes.mjs scores dialogue shape and punchline placement. If the
+// ranking has not been built yet, fall back to the rating sort.
+const rankedPath = join(ROOT, "data", "best-jokes.json");
+let jokes;
+if (existsSync(rankedPath) && !args.byRating) {
+  jokes = JSON.parse(readFileSync(rankedPath, "utf8").replace(/^\uFEFF/, "")).slice(0, LIMIT);
+} else {
+  jokes = pool
+    .filter((j) => (filter[String(j.id)] || {}).verdict === "ok")
+    .filter((j) => isGayJoke(j.text) && !isPolitical(j.text))
+    .filter((j) => j.text.length >= 40 && j.text.length <= 900)
+    .sort((a, b) => (b.plus || 0) - (a.plus || 0))
+    .slice(0, LIMIT);
+}
 
 if (jokes.length === 0) {
   console.error("[error] no jokes to build the site from");
