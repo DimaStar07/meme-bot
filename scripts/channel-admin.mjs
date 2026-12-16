@@ -94,6 +94,24 @@ async function call(method, payload) {
       console.log(JSON.stringify(cmds, null, 2));
       break;
     }
+    case "reactions": {
+      // One-tap reactions are the cheapest engagement there is. A "like" is far
+      // more likely than a forward, and Telegram surfaces channels with
+      // reactions higher in search and recommendations.
+      const list = [
+        { type: "emoji", emoji: "👍" },
+        { type: "emoji", emoji: "😂" },
+        { type: "emoji", emoji: "🔥" },
+        { type: "emoji", emoji: "❤" },
+        { type: "emoji", emoji: "🦌" },
+      ];
+      await call("setChatAvailableReactions", {
+        chat_id: chatId,
+        available_reactions: list,
+      });
+      console.log("[ok] reactions enabled:", list.map((r) => r.emoji).join(" "));
+      break;
+    }
     case "stats": {
       let members = null;
       try {
