@@ -1,8 +1,17 @@
 {
   "cycle": 1,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "joke",
+    "text": "- Ватсон, вот я смотрю на вас и думаю... Вы что, гей?\n- Но... но как вы узнали, Холмс?\n- Узнал? Я просто спросил.\nРоберт Куперман, Бруклин",
+    "ids": [
+      "244740"
+    ],
+    "hashes": [
+      "1c8d7bbd56d0b4992429ad27"
+    ]
+  },
+  "pending_kind": "joke",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -491,5 +500,5 @@
     "2c8f4fd2f5f07a1f9a968795"
   ],
   "spoiler_counter": 19,
-  "updated_at": "2026-12-16T00:47:29.393Z"
+  "updated_at": "2026-12-16T01:17:39.159Z"
 }
