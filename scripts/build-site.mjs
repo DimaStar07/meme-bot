@@ -76,9 +76,11 @@ footer a{color:var(--accent)}
 .dim{color:var(--dim)}
 .share{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
 .cta2{background:transparent;border:1px solid var(--accent);color:var(--accent)}
+.topics{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.topics a{font-size:14px;padding:6px 12px;border:1px solid var(--accent);border-radius:20px;color:var(--accent);text-decoration:none}
 `;
 
-function page({ title, description, body, canonical, ld }) {
+function page({ title, description, body, canonical, ld, ogImage }) {
   return `<!doctype html>
 <html lang="ru">
 <head>
@@ -90,13 +92,30 @@ function page({ title, description, body, canonical, ld }) {
 <meta property="og:title" content="${escapeHtml(title)}">
 <meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:type" content="website">
-<meta property="og:image" content="${SITE}/og.png">
+<meta property="og:image" content="${ogImage || `${SITE}/og.png`}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${ogImage || `${SITE}/og.png`}">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 <style>${STYLE}</style>
 </head>
 <body><div class="wrap">${body}</div></body>
 </html>`;
 }
+
+const TOPICS = [
+  { slug: "gey-parad", title: "Гей-парад", re: /гей[- ]?парад|парад|радуг|прайд/i },
+  { slug: "kaming-aut", title: "Каминг-аут", re: /каминг[- ]?аут|признал|призналс|открылс|сказал.*гей|мама, я гей/i },
+  { slug: "gay-klub", title: "Гей-клуб", re: /гей[- ]?клуб|клуб|бармен|танцпол|фейс[- ]?контрол/i },
+  { slug: "svidanie", title: "Свидание", re: /свидан|встреча|познакоми|первое свидан/i },
+  { slug: "rabota", title: "Работа", re: /начальник|шеф|коллег|работ|собеседован|увол|офис/i },
+  { slug: "roditeli", title: "Родители", re: /мама|папа|отец|мать|родител|бабушк|дедушк/i },
+  { slug: "armiya", title: "Армия", re: /арми|военн|солдат|казарм|сержант|прапор/i },
+  { slug: "vrach", title: "Врач", re: /врач|доктор|больниц|аптек|терапевт|анализ/i },
+  { slug: "sportzal", title: "Спортзал", re: /спортзал|фитнес|качалк|тренажер|тренер/i },
+  { slug: "svadba", title: "Свадьба", re: /свадьб|жених|венчан|брак|загс/i },
+  { slug: "znakomstva", title: "Знакомства", re: /приложен|интернет|тикток|сайт знаком|анкет|переписк/i },
+  { slug: "byvshiy", title: "Бывший", re: /бывш|экс[- ]?|расстал|разошлис/i },
+];
 
 const PER_PAGE = 50;
 const pages = [];
@@ -135,6 +154,7 @@ const pageHtml = (n) => {
 <h1>${n === 1 ? "Гей-анекдоты — свежие каждый день" : `Гей-анекдоты — страница ${n}`}</h1>
 <p class="lead">Короткие шутки про геев, гей-парады, каминг-аут и всё, над чем смеётся сам канал. Только юмор, без новостей и политики.</p>
 <a class="cta" href="${CHANNEL}">Открыть канал в Telegram</a>
+<nav class="topics">${TOPICS.map((t) => `<a href="/tema/${t.slug}.html">${t.title}</a>`).join("")}</nav>
 </header>
 ${jokeList(list, (n - 1) * PER_PAGE)}
 ${pager(n, pages.length)}
@@ -198,6 +218,7 @@ for (const j of jokes) {
       description: j.text.slice(0, 150).replace(/\n/g, " "),
       body,
       canonical: pageUrl,
+      ogImage: `${SITE}/og/${s}.png`,
       ld: {
         "@context": "https://schema.org",
         "@type": "Quotation",
@@ -211,11 +232,47 @@ for (const j of jokes) {
   );
 }
 
+
+
+const temaDir = join(OUT, "tema");
+mkdirSync(temaDir, { recursive: true });
+
+for (const t of TOPICS) {
+  const list = jokes.filter((j) => t.re.test(j.text)).slice(0, 60);
+  if (list.length < 5) continue;
+  const body = `
+<header>
+<h1>Гей-анекдоты про ${t.title.toLowerCase()}</h1>
+<p class="lead">Подборка шуток на тему «${t.title.toLowerCase()}»: ${list.length} штук из архива канала. Каждый день новые — в Telegram.</p>
+<a class="cta" href="${CHANNEL}">Открыть канал в Telegram</a>
+</header>
+${jokeList(list, 0)}
+<footer><a href="/">Все анекдоты</a> · <a href="/about.html">О канале</a> · <a href="${CHANNEL}">@ironichny_los</a></footer>`;
+  writeFileSync(
+    join(temaDir, `${t.slug}.html`),
+    page({
+      title: `Гей-анекдоты про ${t.title.toLowerCase()} — подборка`,
+      description: `Шутки про ${t.title.toLowerCase()}: ${list.length} анекдотов из канала «Гей-анекдоты | Ироничный лось». Только юмор, без политики.`,
+      body,
+      canonical: `${SITE}/tema/${t.slug}.html`,
+      ld: {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: `Гей-анекдоты про ${t.title.toLowerCase()}`,
+        url: `${SITE}/tema/${t.slug}.html`,
+        inLanguage: "ru",
+        isPartOf: { "@type": "WebSite", name: "Гей-анекдоты", url: `${SITE}/` },
+      },
+    }),
+    "utf8"
+  );
+}
+
 const urls = [
   `${SITE}/`,
-  `${SITE}/about.html`,
-  ...Array.from({ length: Math.max(0, pages.length - 1) }, (_, i) => `${SITE}/page/${i + 2}.html`),
+  `${SITE}/about.html`,  ...Array.from({ length: Math.max(0, pages.length - 1) }, (_, i) => `${SITE}/page/${i + 2}.html`),
   ...jokes.map((j) => `${SITE}/joke/${slug(j.id)}.html`),
+  ...TOPICS.map((t) => `${SITE}/tema/${t.slug}.html`),
 ];
 writeFileSync(
   join(OUT, "sitemap.xml"),
