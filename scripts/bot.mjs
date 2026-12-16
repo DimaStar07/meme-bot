@@ -506,7 +506,16 @@ export function buildMeme(state) {
   // Like the joke pool, pictures are now gay-themed only: the channel's topic
   // changed on 15.12.2026. An unthemed picture is worse than no picture, so the
   // caller falls back to a joke when this returns null.
-  const fresh = loadMemes().filter((m) => !published.has(m.id) && isGayJoke(m.text));
+  // A card is a rendering of a joke text, so posting it after the same joke
+  // already went out as text repeats the punchline. Skip cards whose text was
+  // already sent; the card queue is large enough that this costs nothing.
+  const sentHashes = new Set((state.sent_hashes || []).map(String));
+  const fresh = loadMemes().filter(
+    (m) =>
+      !published.has(m.id) &&
+      isGayJoke(m.text) &&
+      !(m.source.startsWith("card:") && sentHashes.has(textHash(m.text)))
+  );
   if (!fresh.length) return null;
   // Alternate between VK, local files (bing/joy), and anekdot.ru so no single
   // source takes over the feed. Local pictures have votes=0 and would sit at
