@@ -173,6 +173,7 @@ function save() {
   writeFileSync(FILTER, JSON.stringify(filter, null, 1) + "\n", "utf8");
 }
 
+let roundAngles = [];
 for (let round = 0; round < Math.ceil(BATCHES / CONCURRENCY); round++) {
   if (Date.now() > DEADLINE) {
     console.log(`[stop] budget spent, ${made} jokes added; rerun to continue`);
