@@ -1,8 +1,17 @@
 {
   "cycle": 1,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "joke",
+    "text": "Гуляет маленький мальчик во дворе. Слышит крик:\n- Вова, иди домой!\n- Ща, мам.\n- Это не мама, а папа.\n- Да вас, пидорасов, фиг разберешь.\n\n#гейанекдоты #гейюмор #родители",
+    "ids": [
+      "anr--2051000008"
+    ],
+    "hashes": [
+      "c84526a4b438e99b0c255ad6"
+    ]
+  },
+  "pending_kind": "joke",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -545,5 +554,5 @@
     "62206e176f1ddc8d29ef7a2b"
   ],
   "spoiler_counter": 37,
-  "updated_at": "2026-12-17T07:26:33.105Z"
+  "updated_at": "2026-12-17T07:37:36.211Z"
 }
