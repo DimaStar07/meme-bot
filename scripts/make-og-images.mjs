@@ -85,7 +85,9 @@ foreach ($it in $items) {
     $font = New-Object System.Drawing.Font "Segoe UI", $size, ([System.Drawing.FontStyle]::Regular)
     $lines = New-Object System.Collections.ArrayList
     foreach ($tl in $textLines) {
-      $words = $tl.Trim() -split "\s+"
+      # NOTE: inside a JS template literal a lone "\s" collapses to "s", so the
+      # backslash must be doubled; otherwise PowerShell splits on the letter s.
+      $words = $tl.Trim() -split "\\s+"
       $cur = ""
       foreach ($w in $words) {
         if ($w -eq "") { continue }

@@ -29,23 +29,31 @@ const args = Object.fromEntries(
   })
 );
 const LIMIT = Number(args.limit || 40);
+// --all re-renders cards that already exist (used after a renderer fix).
+const RERENDER = Boolean(args.all);
 
 const jokes = JSON.parse(readFileSync(join(ROOT, "data", "best-jokes.json"), "utf8").replace(/^\uFEFF/, ""));
 const memes = JSON.parse(readFileSync(POOL, "utf8").replace(/^\uFEFF/, ""));
 const have = new Set(memes.map((m) => String(m.id)));
 
 // A card needs text that fits a square without shrinking to a footnote.
-const picked = jokes
-  .filter((j) => {
-    const len = j.text.length;
-    if (len < 60 || len > 420) return false;
-    if (!isGayJoke(j.text) || isPolitical(j.text)) return false;
-    // An attribution line ("Роберт Куперман, Бруклин") looks odd on a card.
-    if (/^[А-ЯЁ][а-яё]+ [А-ЯЁ][а-яё]+, /m.test(j.text.split("\n").pop() || "")) return false;
-    if (have.has(`card-${j.id}`)) return false;
-    return true;
-  })
-  .slice(0, LIMIT);
+// --all re-renders every existing card from the pool instead of adding new ones.
+const picked = RERENDER
+  ? memes
+      .filter((m) => /^card-/.test(String(m.id)) && m.text)
+      .map((m) => ({ id: String(m.id).replace(/^card-/, ""), text: m.text }))
+      .slice(0, LIMIT)
+  : jokes
+      .filter((j) => {
+        const len = j.text.length;
+        if (len < 60 || len > 420) return false;
+        if (!isGayJoke(j.text) || isPolitical(j.text)) return false;
+        // An attribution line ("Роберт Куперман, Бруклин") looks odd on a card.
+        if (/^[А-ЯЁ][а-яё]+ [А-ЯЁ][а-яё]+, /m.test(j.text.split("\n").pop() || "")) return false;
+        if (have.has(`card-${j.id}`)) return false;
+        return true;
+      })
+      .slice(0, LIMIT);
 
 if (!picked.length) {
   console.log("[info] nothing new to draw");
@@ -93,7 +101,9 @@ foreach ($it in $items) {
     $font = New-Object System.Drawing.Font "Segoe UI", $size, ([System.Drawing.FontStyle]::Regular)
     $lines = New-Object System.Collections.ArrayList
     foreach ($tl in $textLines) {
-      $words = $tl.Trim() -split "\s+"
+      # NOTE: inside a JS template literal a lone "\s" collapses to "s", so the
+      # backslash must be doubled; otherwise PowerShell splits on the letter s.
+      $words = $tl.Trim() -split "\\s+"
       $cur = ""
       foreach ($w in $words) {
         if ($w -eq "") { continue }
@@ -145,6 +155,7 @@ let added = 0;
 for (const j of picked) {
   const img = `data/memes/img/card-${j.id}.png`;
   if (!existsSync(join(ROOT, img))) continue;
+  if (have.has(`card-${j.id}`)) continue; // re-render: record already exists
   const record = {
     id: `card-${j.id}`,
     img,
