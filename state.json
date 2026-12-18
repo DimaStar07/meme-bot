@@ -1,17 +1,8 @@
 {
-  "cycle": 1,
+  "cycle": 2,
   "attempts": 0,
-  "pending": {
-    "kind": "joke",
-    "text": "Встретились как-то преферансист и два гомосексуалиста.\nПреферансист спрашивает:\n- Ребята, вам третьего не надо?\n- Нет.\n- Ну вы и извращенцы!\n\n#гейанекдоты #гейюмор",
-    "ids": [
-      "anr--1013100010"
-    ],
-    "hashes": [
-      "b44bcc902aed40b072d75a41"
-    ]
-  },
-  "pending_kind": "joke",
+  "pending": null,
+  "pending_kind": null,
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -297,7 +288,8 @@
     "anr--10026496",
     "anr-591323",
     "anr-1269543",
-    "anr--2040600008"
+    "anr--2040600008",
+    "anr--1013100010"
   ],
   "published_meme_ids": [
     "1654150",
@@ -623,8 +615,9 @@
     "bc2d5bf2544f499b3615995e",
     "0734bd34faf52be0a94e3f8f",
     "bc95a17ada62ff251d31f52a",
-    "58bb3fdf45ef46057d558e60"
+    "58bb3fdf45ef46057d558e60",
+    "b44bcc902aed40b072d75a41"
   ],
-  "spoiler_counter": 61,
-  "updated_at": "2026-12-18T06:50:26.521Z"
+  "spoiler_counter": 62,
+  "updated_at": "2026-12-18T06:50:28.515Z"
 }
