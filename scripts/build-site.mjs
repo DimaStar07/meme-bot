@@ -225,7 +225,9 @@ for (const j of jokes) {
       description: j.text.slice(0, 150).replace(/\n/g, " "),
       body,
       canonical: pageUrl,
-      ogImage: `${SITE}/og/${s}.png`,
+      // If the per-joke preview was not rendered (very long text), fall back
+      // to the site preview instead of a link to a missing file.
+      ogImage: existsSync(join(OUT, "og", `${s}.png`)) ? `${SITE}/og/${s}.png` : undefined,
       ld: {
         "@context": "https://schema.org",
         "@type": "Quotation",
