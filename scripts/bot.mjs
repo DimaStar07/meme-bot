@@ -783,14 +783,11 @@ async function photoForm(post) {
     if (post.caption_html) form.set("parse_mode", "HTML");
   }
   form.set("photo", new Blob([bytes], { type }), `meme.${ext}`);
-  // Pictures carry the same share button as text posts.
-  form.set("reply_markup", JSON.stringify(SHARE_KEYBOARD));
   return form;
 }
 
-// Every post gets one button: "forward the channel". Growth on a jokes channel
-// is forwards, not search, so the button is the cheapest real promotion.
-// url-form shares work in every client, unlike the share:// scheme.
+// Share button removed at owner's request (18.12.2026): no inline button on
+// posts anymore. Kept exported in case it is ever needed again.
 export const CHANNEL_URL = "https://t.me/ironichny_los";
 export const SHARE_KEYBOARD = {
   inline_keyboard: [[{ text: "Переслать другу 🦌", url: `https://t.me/share/url?url=${encodeURIComponent(CHANNEL_URL)}&text=${encodeURIComponent("Гей-шутки тут:")}` }]],
@@ -818,7 +815,6 @@ export async function sendTelegram(token, chatId, post) {
           text: post.text,
           parse_mode: "HTML",
           disable_web_page_preview: true,
-          reply_markup: SHARE_KEYBOARD,
         }),
         signal: AbortSignal.timeout(20000),
       });
