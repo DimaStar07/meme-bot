@@ -357,6 +357,10 @@ const POOL_PATH = join(ROOT, "data", "pool.json");
 // = punchline needs a real event of the last ~5 years; "complaint" = grievance
 // about current politics/laws/corruption with no punchline. Only "ok" is posted.
 const POOL_FILTER_PATH = join(ROOT, "data", "pool-filter.json");
+// Tone verdicts from scripts/classify-tone.mjs: the channel laughs WITH gays,
+// not at them. "anti" (punchline is "gays are disgusting", calls for violence,
+// plain slur with no twist) is never posted.
+const TONE_PATH = join(ROOT, "data", "tone.json");
 // Quality ranking from scripts/rank-jokes.mjs: id -> score. Without it the feed
 // orders by the archive's raw rating, which mixes in one-liners and non-gay
 // leftovers that happen to mention the topic.
@@ -376,6 +380,9 @@ export function loadPool() {
   const rank = existsSync(BEST_PATH)
     ? new Map(JSON.parse(readFileSync(BEST_PATH, "utf8").replace(/^\uFEFF/, "")).map((j) => [String(j.id), j.score]))
     : new Map();
+  const tones = existsSync(TONE_PATH)
+    ? JSON.parse(readFileSync(TONE_PATH, "utf8").replace(/^\uFEFF/, ""))
+    : {};
   poolCache = items
     .map((j) => ({
       id: String(j.id),
@@ -384,6 +391,7 @@ export function loadPool() {
       // A ranked joke outranks an unranked one: the ranked set was scored on
       // dialogue shape and punchline placement, which is what the channel is.
       rank: rank.get(String(j.id)) ?? null,
+      tone: (tones[String(j.id)] || {}).tone || "unknown",
       source: "pool",
       link: j.url || `https://www.anekdot.ru/id/${j.id}/`,
       verdict: (verdicts[String(j.id)] || {}).verdict || "unknown",
@@ -391,7 +399,11 @@ export function loadPool() {
     // Only an explicit "ok" is postable. New pool entries are "unknown" until
     // scripts/classify-pool.mjs has read them: defaulting to "ok" would push
     // hundreds of unread jokes straight into the channel.
-    .filter((j) => j.verdict === "ok");
+    .filter((j) => j.verdict === "ok")
+    // Tone: never a joke that condemns gays. Unclassified ("unknown") is
+    // allowed so a missing tone pass cannot empty the channel; only "anti" is
+    // hard-dropped.
+    .filter((j) => j.tone !== "anti");
   return poolCache;
 }
 

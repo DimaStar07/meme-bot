@@ -10,7 +10,7 @@
 // build-site.mjs uses for the landing page.
 //
 // Usage: node scripts/rank-jokes.mjs [--limit=300]
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isGayJoke, isPolitical } from "./bot.mjs";
@@ -26,6 +26,8 @@ const LIMIT = Number(args.limit || 300);
 
 const pool = JSON.parse(readFileSync(join(ROOT, "data", "pool.json"), "utf8").replace(/^\uFEFF/, ""));
 const filter = JSON.parse(readFileSync(join(ROOT, "data", "pool-filter.json"), "utf8").replace(/^\uFEFF/, ""));
+const tonePath = join(ROOT, "data", "tone.json");
+const tone = existsSync(tonePath) ? JSON.parse(readFileSync(tonePath, "utf8").replace(/^\uFEFF/, "")) : {};
 
 function score(j) {
   const text = j.text;
@@ -79,6 +81,8 @@ const jokes = pool
   // Generated jokes read like slop next to real archive material, so the site
   // and the feed use only the archive. No new generations are ranked.
   .filter((j) => !/^gen-/.test(String(j.id)))
+  // Tone: the channel laughs with gays, not at them. "anti" jokes are out.
+  .filter((j) => (tone[String(j.id)] || {}).tone !== "anti")
   .filter((j) => isGayJoke(j.text) && !isPolitical(j.text))
   .map((j) => ({ id: String(j.id), text: j.text, plus: j.plus || 0, score: score(j) }))
   .sort((a, b) => b.score - a.score)
