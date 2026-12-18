@@ -1,8 +1,17 @@
 {
   "cycle": 1,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "joke",
+    "text": "Встретились как-то преферансист и два гомосексуалиста.\nПреферансист спрашивает:\n- Ребята, вам третьего не надо?\n- Нет.\n- Ну вы и извращенцы!\n\n#гейанекдоты #гейюмор",
+    "ids": [
+      "anr--1013100010"
+    ],
+    "hashes": [
+      "b44bcc902aed40b072d75a41"
+    ]
+  },
+  "pending_kind": "joke",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -617,5 +626,5 @@
     "58bb3fdf45ef46057d558e60"
   ],
   "spoiler_counter": 61,
-  "updated_at": "2026-12-18T02:37:11.567Z"
+  "updated_at": "2026-12-18T06:50:26.521Z"
 }
