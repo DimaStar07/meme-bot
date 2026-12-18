@@ -1,17 +1,8 @@
 {
-  "cycle": 1,
+  "cycle": 2,
   "attempts": 0,
-  "pending": {
-    "kind": "joke",
-    "text": "— Разбаньте меня в вашем ЛГБТ-паблике, пожалуйста.\n— А вы не будете больше над нами шутить?\n— Ну что вы, я же не пидор какой-нибудь.\n\n#гейанекдоты #гейюмор",
-    "ids": [
-      "anr-1515758"
-    ],
-    "hashes": [
-      "9f315a9ce5eef7f4e9284a64"
-    ]
-  },
-  "pending_kind": "joke",
+  "pending": null,
+  "pending_kind": null,
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -301,7 +292,8 @@
     "anr--1013100010",
     "569252",
     "anr-419604",
-    "anr--9991437"
+    "anr--9991437",
+    "anr-1515758"
   ],
   "published_meme_ids": [
     "1654150",
@@ -632,8 +624,9 @@
     "b44bcc902aed40b072d75a41",
     "dfae29897db6ae65745b3ab9",
     "896d3c141ced6f075ae316aa",
-    "c39ad21d202ed5dc0d809f67"
+    "c39ad21d202ed5dc0d809f67",
+    "9f315a9ce5eef7f4e9284a64"
   ],
-  "spoiler_counter": 64,
-  "updated_at": "2026-12-18T08:28:18.780Z"
+  "spoiler_counter": 65,
+  "updated_at": "2026-12-18T08:28:20.610Z"
 }
