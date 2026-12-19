@@ -1,17 +1,8 @@
 {
-  "cycle": 1,
+  "cycle": 2,
   "attempts": 0,
-  "pending": {
-    "kind": "joke",
-    "text": "Идет педик мимо стройки, рабочие ему кричат:\n— Привет, педрила!\n— Привет, грязные, вонючие работяжки!\nНа следующий день он проходит мимо той же стройки, и рабочие ему кричат:\n— Привет, гей!\n— Здравствуйте, господа архитекторы!\n\n#гейанекдоты #гейюмор #работа",
-    "ids": [
-      "anr-69705"
-    ],
-    "hashes": [
-      "3bbd6d143fb8e008ddde5fbd"
-    ]
-  },
-  "pending_kind": "joke",
+  "pending": null,
+  "pending_kind": null,
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -341,7 +332,8 @@
     "anr-1071587",
     "588296",
     "anr-59133",
-    "anr-673862"
+    "anr-673862",
+    "anr-69705"
   ],
   "published_meme_ids": [
     "1654150",
@@ -722,8 +714,9 @@
     "7d1ced1d3989531d4d8b6c41",
     "a8f86a93d6bdf02101f3b4ec",
     "260be257088da2f5bc7ada07",
-    "1607fbebe5ade58d89a9a681"
+    "1607fbebe5ade58d89a9a681",
+    "3bbd6d143fb8e008ddde5fbd"
   ],
-  "spoiler_counter": 94,
-  "updated_at": "2026-12-19T10:28:18.386Z"
+  "spoiler_counter": 95,
+  "updated_at": "2026-12-19T10:28:20.128Z"
 }
