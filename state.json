@@ -1,8 +1,17 @@
 {
   "cycle": 1,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "joke",
+    "text": "Два грузчика на перекуре:\n- Знаешь, у нас в бригаде педик есть.\n- Кто?!\n- Поцелуй, тогда скажу...\n\n#гейанекдоты #гейюмор",
+    "ids": [
+      "anr--722600003"
+    ],
+    "hashes": [
+      "5e22f61aff1488d0bc29af00"
+    ]
+  },
+  "pending_kind": "joke",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -698,5 +707,5 @@
     "5e3bd413fe201ead04735034"
   ],
   "spoiler_counter": 88,
-  "updated_at": "2026-12-18T23:58:19.596Z"
+  "updated_at": "2026-12-19T04:11:07.775Z"
 }
