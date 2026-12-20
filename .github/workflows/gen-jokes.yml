@@ -5,8 +5,8 @@ name: gen-jokes
 # jokes, and the channel needs 1500+. So the model writes more, in batches,
 # and scripts/merge-generated.mjs folds them into the pool as postable.
 #
-# Runs on a schedule and by hand. Each run adds ~300 jokes and stops on its own
-# when the time budget is spent, so a rerun simply continues.
+# Disabled on 20.12.2026: the channel only posts real archive anecdotes now,
+# generated jokes are retired. Manual runs are left for drying the pipeline.
 on:
   workflow_dispatch:
     inputs:
@@ -15,8 +15,6 @@ on:
         required: false
         default: "120"
         type: string
-  schedule:
-    - cron: "23 2 * * *"
 
 permissions:
   contents: write

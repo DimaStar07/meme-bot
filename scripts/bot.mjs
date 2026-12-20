@@ -142,11 +142,40 @@ export function shingleSimilarity(a, b) {
   return inter / (a.size + b.size - inter);
 }
 
+// Share of the shorter text's shingles found in the longer one. Jaccard
+// (shingleSimilarity) drops when a reprint is much longer or shorter than the
+// original ("— Колян, наш Мишка похоже гей!..." vs the one-line version),
+// containment stays high. It is only trusted when Jaccard is also above a
+// floor, otherwise every short joke inside a long one would count as a repeat.
+export function shingleContainment(a, b) {
+  if (!a.size || !b.size) return 0;
+  const [small, large] = a.size <= b.size ? [a, b] : [b, a];
+  let inter = 0;
+  for (const x of small) if (large.has(x)) inter++;
+  return inter / small.size;
+}
+
 // The same joke comes back in different prints: punctuation, "зодчие" vs
-// "архитекторы", "Рабинович" vs "мужик", an attribution line. Real repeats
-// score 0.70-1.00, different jokes sharing a setup stay under 0.50. 0.52
-// catches the close rewrites without blocking unrelated jokes.
-export const FUZZY_THRESHOLD = 0.52;
+// "архитекторы", "Рабинович" vs "мужик", an attribution line, a longer
+// retelling of the same punchline. Repeats can land at Jaccard 0.27-0.52 while
+// different jokes that share a setup stay under 0.30. So: Jaccard >= 0.42, or
+// a strong containment (>= 0.55) with Jaccard >= 0.25, or a near-total
+// containment (>= 0.70) of a shorter joke with Jaccard >= 0.20.
+export const FUZZY_THRESHOLD = 0.42;
+export const FUZZY_CONTAIN = 0.55;
+export const FUZZY_CONTAIN_MIN = 0.25;
+export const FUZZY_CONTAIN_HIGH = 0.70;
+export const FUZZY_CONTAIN_HIGH_MIN = 0.20;
+
+export function isNearRepeatShingles(a, b) {
+  const j = shingleSimilarity(a, b);
+  if (j >= FUZZY_THRESHOLD) return true;
+  if (j < FUZZY_CONTAIN_HIGH_MIN) return false;
+  const c = shingleContainment(a, b);
+  if (j >= FUZZY_CONTAIN_MIN && c >= FUZZY_CONTAIN) return true;
+  if (j >= FUZZY_CONTAIN_HIGH_MIN && c >= FUZZY_CONTAIN_HIGH) return true;
+  return false;
+}
 
 // A joke is political/risky if it mentions politics, war or state power.
 // Deliberately narrow: everyday topics (boss, wife, mother-in-law, school,
@@ -155,6 +184,10 @@ export const FUZZY_THRESHOLD = 0.52;
 const POLITICAL_PATTERNS = [
   /(?<![а-яёa-z])сво(?![а-яёa-z])/i,
   /(?<![а-яёa-z])путин/i,
+  // "— Владимир Владимирович, бензин дорожает..." (vsa-8309, posted as #282):
+  // a joke addressed to the president is political even without "Путин".
+  /владимир\s+владимирович/i,
+  /(?<![а-яёa-z])ввп(?![а-яёa-z])/i,
   /навальн/i,
   /кремл/i,
   /госдум/i,
@@ -465,7 +498,7 @@ export function isRepeatText(text, history, hashes = null) {
   if (c.length < 15) return false;
   const sh = charShingles(c);
   for (const h of history.shingles) {
-    if (shingleSimilarity(sh, h) >= FUZZY_THRESHOLD) return true;
+    if (isNearRepeatShingles(sh, h)) return true;
   }
   return false;
 }
@@ -523,7 +556,11 @@ export function pickPoolJokes(state, { theme = null, limit = 1, maxLen = 900 } =
     .filter((j) => !/^gen-/.test(String(j.id)))
     // The channel only posts gay jokes now. Everything else in the 5910-joke
     // archive stays available but unselected.
-    .filter((j) => isGayJoke(j.text));
+    .filter((j) => isGayJoke(j.text))
+    // Topic policy: no jokes about politics, power or war. The pool path used
+    // to miss this check, which is how vsa-8309 ("Владимир Владимирович,
+    // бензин дорожает") reached the channel as #282.
+    .filter((j) => !isPolitical(j.text));
 
   const matched = theme ? pool.filter((j) => matchesTheme(j.text, theme)) : [];
   const source = matched.length >= limit ? matched : pool;
@@ -681,6 +718,7 @@ export function buildMeme(state) {
     (m) =>
       !published.has(m.id) &&
       isGayJoke(m.text) &&
+      !isPolitical(m.text) &&
       !/^gen-|card-gen-/.test(String(m.id) + String(m.source || "")) &&
       !isRepeatText(m.text, history, sentHashes)
   );
