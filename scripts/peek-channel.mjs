@@ -47,9 +47,13 @@ while (pages < maxPages) {
     const id = Number(idm[1]);
     if (seen.has(id)) continue;
     seen.add(id);
-    const tm = b.match(/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/);
+    // A reply preview carries its own tgme_widget_message_text div before the
+    // message's own text, so take the last match in the block.
+    const tms = [...b.matchAll(/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/g)];
+    const tm = tms.length ? tms[tms.length - 1] : null;
+    const dt = b.match(/<time[^>]*datetime="([^"]+)"/);
     const photo = /tgme_widget_message_photo_wrap/.test(b);
-    batch.push({ id, photo, text: tm ? decode(tm[1]).trim() : "" });
+    batch.push({ id, date: dt ? dt[1] : "", photo, text: tm ? decode(tm[1]).trim() : "" });
   }
   const ids = batch.map((x) => x.id);
   console.log(JSON.stringify({ page: pages, count: batch.length, min: Math.min(...ids), max: Math.max(...ids), messages: batch }));
