@@ -113,6 +113,41 @@ export function textHash(text) {
   return createHash("sha256").update(normalizeKey(text)).digest("hex").slice(0, 24);
 }
 
+// Canonical form for duplicate detection: case, "ё", punctuation, line breaks
+// and attribution tails ("© Имя") do not make a different joke. Two prints of
+// the same anecdote with different formatting compare equal after this.
+export function canonText(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/©[^\n]*/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+// Character trigram (shingle) set for fuzzy near-duplicate matching.
+export function charShingles(text) {
+  const s = canonText(text);
+  const set = new Set();
+  const t = " " + s + " ";
+  for (let i = 0; i < t.length - 2; i++) set.add(t.slice(i, i + 3));
+  return set;
+}
+
+export function shingleSimilarity(a, b) {
+  if (!a.size || !b.size) return 0;
+  const [small, large] = a.size <= b.size ? [a, b] : [b, a];
+  let inter = 0;
+  for (const x of small) if (large.has(x)) inter++;
+  return inter / (a.size + b.size - inter);
+}
+
+// The same joke comes back in different prints: punctuation, "зодчие" vs
+// "архитекторы", "Рабинович" vs "мужик", an attribution line. Real repeats
+// score 0.70-1.00, different jokes sharing a setup stay under 0.50. 0.52
+// catches the close rewrites without blocking unrelated jokes.
+export const FUZZY_THRESHOLD = 0.52;
+
 // A joke is political/risky if it mentions politics, war or state power.
 // Deliberately narrow: everyday topics (boss, wife, mother-in-law, school,
 // money, taxes, pensions) are NOT filtered. "сво" and "трамп" need word
@@ -367,6 +402,73 @@ const TONE_PATH = join(ROOT, "data", "tone.json");
 const BEST_PATH = join(ROOT, "data", "best-jokes.json");
 
 let poolCache = null;
+let rawPoolTextCache = null;
+let rawMemeTextCache = null;
+
+// Raw id -> text maps used only for duplicate history: a joke published
+// before a filter change must still block its own reprints.
+function rawPoolTexts() {
+  if (!rawPoolTextCache) {
+    rawPoolTextCache = new Map();
+    try {
+      const arr = JSON.parse(readFileSync(POOL_PATH, "utf8").replace(/^\uFEFF/, ""));
+      if (Array.isArray(arr)) for (const j of arr) if (j && j.id && j.text) rawPoolTextCache.set(String(j.id), String(j.text));
+    } catch {}
+  }
+  return rawPoolTextCache;
+}
+
+function rawMemeTexts() {
+  if (!rawMemeTextCache) {
+    rawMemeTextCache = new Map();
+    try {
+      const arr = JSON.parse(readFileSync(MEMES_PATH, "utf8").replace(/^\uFEFF/, ""));
+      if (Array.isArray(arr)) for (const m of arr) if (m && m.id && m.text) rawMemeTextCache.set(String(m.id), String(m.text));
+    } catch {}
+  }
+  return rawMemeTextCache;
+}
+
+// All texts already published in the channel, as canonical keys + shingles.
+// Sources: state.sent_texts (new posts) and the published id lists resolved
+// against the archive pools (history from before sent_texts existed).
+export function buildHistory(state) {
+  const keys = new Set();
+  const shingles = [];
+  const add = (text) => {
+    const c = canonText(text);
+    if (c.length < 15 || keys.has(c)) return;
+    keys.add(c);
+    shingles.push(charShingles(c));
+  };
+  for (const t of state.sent_texts || []) add(t);
+  const rp = rawPoolTexts();
+  const rm = rawMemeTexts();
+  for (const id of state.published_ids || []) {
+    const s = String(id);
+    add(rp.get(s) || rm.get(s) || "");
+  }
+  for (const id of state.published_meme_ids || []) {
+    const s = String(id);
+    let t = rm.get(s) || "";
+    if (!t && s.startsWith("card-")) t = rp.get(s.slice(5)) || "";
+    add(t);
+  }
+  return { keys, shingles };
+}
+
+export function isRepeatText(text, history, hashes = null) {
+  if (hashes && hashes.has(textHash(text))) return true;
+  const c = canonText(text);
+  if (!c) return false;
+  if (history.keys.has(c)) return true;
+  if (c.length < 15) return false;
+  const sh = charShingles(c);
+  for (const h of history.shingles) {
+    if (shingleSimilarity(sh, h) >= FUZZY_THRESHOLD) return true;
+  }
+  return false;
+}
 
 export function loadPool() {
   if (poolCache) return poolCache;
@@ -410,6 +512,9 @@ export function loadPool() {
 export function pickPoolJokes(state, { theme = null, limit = 1, maxLen = 900 } = {}) {
   const published = new Set(state.published_ids.map(String));
   const hashes = new Set(state.sent_hashes || []);
+  // Every text ever sent, with fuzzy matching: the same anecdote reprinted
+  // with other punctuation, names or line breaks must not go out again.
+  const history = buildHistory(state);
   const pool = loadPool()
     .filter((j) => !published.has(j.id) && !hashes.has(textHash(j.text)))
     .filter((j) => j.text.length <= maxLen)
@@ -425,9 +530,20 @@ export function pickPoolJokes(state, { theme = null, limit = 1, maxLen = 900 } =
   // A ranked joke beats an unranked one, then the quality score decides, then
   // the archive rating. Ranking is rebuilt by scripts/rank-jokes.mjs; if it is
   // missing, every rank is null and the order falls back to the rating.
-  return [...source]
-    .sort((a, b) => (b.rank ?? -1) - (a.rank ?? -1) || b.score - a.score)
-    .slice(0, limit);
+  const sorted = [...source].sort((a, b) => (b.rank ?? -1) - (a.rank ?? -1) || b.score - a.score);
+  const out = [];
+  for (const j of sorted) {
+    if (isRepeatText(j.text, history, hashes)) continue;
+    out.push(j);
+    // Block near-duplicates of this pick within the same digest too.
+    const c = canonText(j.text);
+    if (c.length >= 15 && !history.keys.has(c)) {
+      history.keys.add(c);
+      history.shingles.push(charShingles(c));
+    }
+    if (out.length >= limit) break;
+  }
+  return out;
 }
 
 export function buildPoolDigest(state) {
@@ -452,6 +568,7 @@ export function buildPoolDigest(state) {
     text: `<b>Топ-${picked.length} шутки</b>\n\n${escapeHtml(body)}`,
     ids: picked.map((it) => it.id),
     hashes: picked.map((it) => textHash(it.text)),
+    texts: picked.map((it) => it.text),
     rated: true,
   };
 }
@@ -466,13 +583,17 @@ export function buildPoolJoke(state, date = new Date()) {
     text: buildMessage("", joke.text),
     ids: [joke.id],
     hashes: [textHash(joke.text)],
+    texts: [joke.text],
   };
 }
 
 export function pickUnpublished(items, state) {
   const published = new Set(state.published_ids.map(String));
   const hashes = new Set(state.sent_hashes || []);
-  return items.filter((it) => !published.has(String(it.id)) && !hashes.has(textHash(it.text)));
+  const history = buildHistory(state);
+  return items.filter(
+    (it) => !published.has(String(it.id)) && !hashes.has(textHash(it.text)) && !isRepeatText(it.text, history, hashes)
+  );
 }
 
 // ---- Memes --------------------------------------------------------------
@@ -553,11 +674,15 @@ export function buildMeme(state) {
   // already went out as text repeats the punchline. Skip cards whose text was
   // already sent; the card queue is large enough that this costs nothing.
   const sentHashes = new Set((state.sent_hashes || []).map(String));
+  // Pictures and joke cards carry text too: a card of a joke already posted,
+  // or a photo whose caption repeats an earlier joke, is a repeat.
+  const history = buildHistory(state);
   const fresh = loadMemes().filter(
     (m) =>
       !published.has(m.id) &&
       isGayJoke(m.text) &&
-      !(m.source.startsWith("card:") && sentHashes.has(textHash(m.text)))
+      !/^gen-|card-gen-/.test(String(m.id) + String(m.source || "")) &&
+      !isRepeatText(m.text, history, sentHashes)
   );
   if (!fresh.length) return null;
   // Alternate between VK, local files (bing/joy), and anekdot.ru so no single
@@ -599,7 +724,10 @@ export function buildMeme(state) {
     caption: "",
     ids: [],
     memeIds: [meme.id],
-    hashes: [],
+    // The visible text of the picture / card, recorded in history on publish
+    // so the same joke cannot come back later as a text post or another card.
+    hashes: [textHash(meme.text)],
+    texts: [meme.text],
   };
 }export function moscowWeekday(date = new Date()) {
   // Monday = 0 ... Sunday = 6 (THEMES index order).
@@ -631,6 +759,7 @@ export function buildDigest(items, state) {
     text,
     ids: top.map((it) => String(it.id)),
     hashes: top.map((it) => textHash(it.text)),
+    texts: top.map((it) => it.text),
     rated,
   };
 }
@@ -648,6 +777,7 @@ export function buildRubric(items, state, date = new Date()) {
     text: buildMessage(header, joke.text),
     ids: [String(joke.id)],
     hashes: [textHash(joke.text)],
+    texts: [joke.text],
     themed: Boolean(matched[0]),
     theme: theme.label,
   };
@@ -687,11 +817,16 @@ export async function buildAi(log = () => {}, state = null) {
     log("[warn] pollinations repeated an already sent joke; will retry next run");
     return null;
   }
+  if (state && isRepeatText(joke, buildHistory(state))) {
+    log("[warn] pollinations repeated a near-duplicate joke; will retry next run");
+    return null;
+  }
   return {
     kind: "ai",
     text: buildMessage("<b>Шутка от бота</b>\n\n", joke, "\n\n<i>написано ботом</i>"),
     ids: [],
     hashes: [hash],
+    texts: [joke],
     aiText: joke,
   };
 }
@@ -706,6 +841,7 @@ export function emptyState() {
     published_ids: [],
     published_meme_ids: [],
     sent_hashes: [],
+    sent_texts: [],
     spoiler_counter: 0,
     updated_at: null,
   };
@@ -725,6 +861,7 @@ export function loadState(path = STATE_PATH) {
       published_ids: Array.isArray(parsed.published_ids) ? parsed.published_ids.map(String) : [],
       published_meme_ids: Array.isArray(parsed.published_meme_ids) ? parsed.published_meme_ids.map(String) : [],
       sent_hashes: Array.isArray(parsed.sent_hashes) ? parsed.sent_hashes.map(String) : [],
+      sent_texts: Array.isArray(parsed.sent_texts) ? parsed.sent_texts.map(String) : [],
       spoiler_counter: Number.isInteger(parsed.spoiler_counter) ? parsed.spoiler_counter : 0,
       updated_at: parsed.updated_at || null,
     };
@@ -734,9 +871,13 @@ export function loadState(path = STATE_PATH) {
 }
 
 export function saveState(state, path = STATE_PATH) {
-  state.published_ids = [...new Set(state.published_ids.map(String))].slice(-500);
-  state.published_meme_ids = [...new Set((state.published_meme_ids || []).map(String))].slice(-500);
-  state.sent_hashes = [...new Set(state.sent_hashes)].slice(-500);
+  // Never truncate history: "never repeats in the channel" has to hold after
+  // the 500th post too. Dedupe only. sent_texts keeps the raw joke text (not
+  // the formatted post) so the canonical form survives markup and hashtags.
+  state.published_ids = [...new Set(state.published_ids.map(String))];
+  state.published_meme_ids = [...new Set((state.published_meme_ids || []).map(String))];
+  state.sent_hashes = [...new Set(state.sent_hashes)];
+  state.sent_texts = [...new Set((state.sent_texts || []).map(String))];
   state.updated_at = new Date().toISOString();
   writeFileSync(path, JSON.stringify(state, null, 2) + "\n", "utf8");
 }
@@ -747,9 +888,14 @@ export function advanceCycle(state) {
 }
 
 export function applyPost(state, post) {
-  state.published_ids.push(...post.ids);
+  state.published_ids.push(...(post.ids || []));
   if (post.memeIds) state.published_meme_ids = [...(state.published_meme_ids || []), ...post.memeIds];
-  state.sent_hashes.push(...post.hashes);
+  state.sent_hashes.push(...(post.hashes || []));
+  // Remember the raw texts of everything published (jokes, digest entries,
+  // picture captions and cards) for fuzzy duplicate checks.
+  const texts = post.texts || [];
+  if (!texts.length && post.kind === "joke" && post.text) texts.push(post.text);
+  if (texts.length) state.sent_texts = [...(state.sent_texts || []), ...texts];
   // Advances the spoiler rhythm: every third post hides the catchphrase.
   state.spoiler_counter = (Number(state.spoiler_counter) || 0) + 1;
   state.pending = null;

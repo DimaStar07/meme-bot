@@ -1,0 +1,29 @@
+name: peek
+# Manual-only tool: print the public preview of the whole channel (t.me/s)
+# to the job log, one JSON object per page of messages.
+on:
+  workflow_dispatch:
+    inputs:
+      max_pages:
+        description: "How many t.me/s pages to read"
+        required: false
+        default: "20"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Peek channel
+        run: node scripts/peek-channel.mjs ${{ inputs.max_pages || 20 }}
