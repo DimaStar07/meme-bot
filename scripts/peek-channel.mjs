@@ -53,10 +53,14 @@ while (pages < maxPages) {
     const tm = tms.length ? tms[tms.length - 1] : null;
     const dt = b.match(/<time[^>]*datetime="([^"]+)"/);
     const photo = /tgme_widget_message_photo_wrap/.test(b);
-    batch.push({ id, date: dt ? dt[1] : "", photo, text: tm ? decode(tm[1]).trim() : "" });
+    const rawHtml = tm ? tm[1].trim() : "";
+    batch.push({ id, date: dt ? dt[1] : "", photo, text: tm ? decode(tm[1]).trim() : "", html: rawHtml });
   }
   const ids = batch.map((x) => x.id);
-  console.log(JSON.stringify({ page: pages, count: batch.length, min: Math.min(...ids), max: Math.max(...ids), messages: batch }));
+  console.log(JSON.stringify({ page: pages, count: batch.length, min: Math.min(...ids), max: Math.max(...ids) }));
+  // One message per line: long lines with all messages of a page get cut by
+  // the Actions log viewer.
+  for (const x of batch) console.log("MSG " + JSON.stringify(x));
   pages++;
   const minId = Math.min(...ids);
   if (!Number.isFinite(minId) || minId <= 1) break;
