@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-// One-off maintenance (20.12.2026): remove duplicate jokes / generated posts
+// One-off maintenance (21.12.2026): remove duplicate jokes / generated posts
 // from the channel, trim duplicate items out of digests and restore the
 // "every third post has the spoiler" rhythm after the deletions.
-// Idempotent: a missing message is skipped, an edit to identical content comes
-// back as "message is not modified" and is skipped too.
+// Idempotent: an already-deleted message is skipped / reported as not found,
+// an edit to identical content comes back as "message is not modified" and is
+// skipped too. Old posts (>48h) cannot be deleted through the Bot API - they
+// are reported as [skip-old] and ignored.
 const token = process.env.TELEGRAM_TOKEN;
 const chatId = process.env.TELEGRAM_CHAT_ID;
 if (!token || !chatId) { console.error("[error] TELEGRAM_TOKEN and TELEGRAM_CHAT_ID must be set"); process.exit(1); }
@@ -17,179 +19,95 @@ const EDITS = {
   "282": "<b>Топ-2 шутки</b>\n\n1. - Ребята! Вот прямо здесь и сейчас скажите мне: гомосексуализм - это\nнормально?\n- Ну да, в принципе, нормально...\n- Алло, мама?.. Да-да, у меня всё нормально!\n\n2. - Оказывается, гейша это что-то типа проститутки, а я думал, что это\nлесбиянка.\n- Почему ты так думал?\n- Бухгалтер - бухгалтерша, гей - гейша.\n\n#гейанекдоты #гейюмор #геймемы"
 };
 // Spoiler realignment. The bot hides <tg-spoiler>Любопытный пидор</tg-spoiler>
-// on every 3rd bot post: position n (counting bot posts from #137, skipping
-// owner's manual posts) carries it when n % 3 === 2. Deleting the duplicates
-// shifted the tail, so the affected posts are rewritten with the markup added
-// or removed. For pictures only the caption changes; a picture that had the
-// spoiler as its only caption gets an empty caption (Telegram removes it).
+// on every 3rd bot post; the phase is taken from the bot's own counter
+// (posts #293, #296, #299 carry it). Deleting the duplicates shifted the
+// tail, so the affected posts are rewritten with the markup added or removed.
+// For pictures only the caption changes; a picture that had the spoiler as
+// its only caption gets an empty caption (Telegram removes it).
 const SPOILER_EDITS = [
-  {
-    "id": 137,
-    "photo": false,
-    "html": "<b>Топ-3 шутки</b>\n\n1. Гей был только один. Это великий французский физик Гей Люссак. Все остальные пидарасы.\n\n2. Банк. Кредитный отдел:\n- Мне нужен кредит.\n- На какие цели?\n- Я хочу открыть гей-клуб.\n- А кто туда будет ходить?\n- Пидоры разные - Вася, Петя придет, те кто мне кнопки в лифте жгут постоянно, судьи футбольные придут...\n- Извините, но мы вынуждены отказать вам в кредите.\n- О, и Вы приходите.\n\n3. - Гот! - подумал попугай глядя на ворону...\n- Гей! - подумала ворона глядя на попугая...",
-    "add": false
-  },
   {
     "id": 138,
     "photo": false,
-    "html": "Муж с женой на кухне. Вдруг из-за стены:\n- Пидорасы!\nМуж жене:\n- Включи телек, совсем забыл, там же наши в футбол играют.\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
+    "html": "Муж с женой на кухне. Вдруг из-за стены:\n- Пидорасы!\nМуж жене:\n- Включи телек, совсем забыл, там же наши в футбол играют.",
+    "add": false
   },
   {
-    "id": 140,
-    "photo": false,
-    "html": "<b>Топ-3 шутки</b>\n\n1. Джордж Клуни, Григорий Лепс, Адриано Челентано и многие другие делали всё, чтобы легкая небритость была привлекательна - и все пошло прахом из-за одного небритого поющего пидара.\n\n2. - Слышал, Петрович уволился?\n- А куда он ушел?\n- В гей-клуб. Зарплата говорит больше, а ебут меньше.\n\n3. В Москве состоялся гей—парад, собрались журналисты, православные активисты, полиция, националисты и разные другие пид*расы. Геи не пришли!",
-    "add": false
+    "id": 139,
+    "photo": true,
+    "html": "<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "add": true
   },
   {
     "id": 141,
     "photo": false,
-    "html": "- Сын записался на бальные танцы.\n- Извини, он... гей? Мой вон на борьбу ходит.\n- Твой обнимается с вонючими потными парнями, а мой с красивыми нарядными девушками... и кто гей?\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
+    "html": "- Сын записался на бальные танцы.\n- Извини, он... гей? Мой вон на борьбу ходит.\n- Твой обнимается с вонючими потными парнями, а мой с красивыми нарядными девушками... и кто гей?",
+    "add": false
   },
   {
-    "id": 143,
-    "photo": false,
-    "html": "<b>Топ-3 шутки</b>\n\n1. Уступил место бабушке в автобусе, а она сказала: \"Хоть один пидарас уступил\"...\n\n2. – Тупые долбоебы! Просрали задание! Вы головой думали или жопой?! Отмазывайтесь теперь сами – по новой легенде вы два пидора...\n– Но товарищ генерал...\n– Отставить! Вы туристы-пидоры и точка!!!\n\n3. Профессор пишет на доске цветными мелками. Голос из задних рядов:\n- Профессор, голубым не видно!\n- Голубые могут пересесть на первый ряд.",
-    "add": false
+    "id": 142,
+    "photo": true,
+    "html": "<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "add": true
   },
   {
     "id": 144,
     "photo": false,
-    "html": "Едут по трассе два гаишника и увидели на заднем стекле впереди идущего автомобиля объявление о его продаже: мол, срочно продаю, год выпуска, объём двигателя, телефон.\nГаишники решают позвонить парню и оштрафовать его за телефонный разговор во время движения.\nОдин из них звонит, интересуется мелкими деталями, а парень отвечает по громкой связи. Потом гаишник говорит:\n- Тебя что-то плохо слышно, возьми трубку!\n- Я бы взял, да тут сзади какие-то два пидораса пристроились...\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "html": "Едут по трассе два гаишника и увидели на заднем стекле впереди идущего автомобиля объявление о его продаже: мол, срочно продаю, год выпуска, объём двигателя, телефон.\nГаишники решают позвонить парню и оштрафовать его за телефонный разговор во время движения.\nОдин из них звонит, интересуется мелкими деталями, а парень отвечает по громкой связи. Потом гаишник говорит:\n- Тебя что-то плохо слышно, возьми трубку!\n- Я бы взял, да тут сзади какие-то два пидораса пристроились...",
+    "add": false
+  },
+  {
+    "id": 145,
+    "photo": true,
+    "html": "<tg-spoiler>Любопытный пидор</tg-spoiler>",
     "add": true
   },
   {
     "id": 147,
     "photo": false,
-    "html": "Сегодня меня остановила инспектор ГИБДД Иванова Л. А. и личным примером доказала, что вопреки логике, среди женщин тоже есть пидарасы.\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
+    "html": "Сегодня меня остановила инспектор ГИБДД Иванова Л. А. и личным примером доказала, что вопреки логике, среди женщин тоже есть пидарасы.",
+    "add": false
   },
   {
     "id": 148,
     "photo": true,
-    "html": "",
-    "add": false
+    "html": "<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "add": true
   },
   {
     "id": 150,
     "photo": false,
-    "html": "Не знаете, чем гей отличается от пидараса?\nГей сделает маленький, аккуратный выскакивающий баннер, закрывающийся при нажатии на крестик.\nА вот пидарас сделает так, чтобы при нажатии на крестик у вас открылось новое окно во весь экран с его пидарастической рекламой.\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
+    "html": "Не знаете, чем гей отличается от пидараса?\nГей сделает маленький, аккуратный выскакивающий баннер, закрывающийся при нажатии на крестик.\nА вот пидарас сделает так, чтобы при нажатии на крестик у вас открылось новое окно во весь экран с его пидарастической рекламой.",
+    "add": false
   },
   {
     "id": 151,
     "photo": true,
-    "html": "",
-    "add": false
+    "html": "<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "add": true
   },
   {
     "id": 153,
     "photo": false,
-    "html": "Милые девушки, не надо собираться так долго! Если на вас короткая юбка, то 9 мужчин из 10-и не обратят внимания, подходит ли ваша сумочка к вашим туфлям. Чего же ради одного голубого время терять?!\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
+    "html": "Милые девушки, не надо собираться так долго! Если на вас короткая юбка, то 9 мужчин из 10-и не обратят внимания, подходит ли ваша сумочка к вашим туфлям. Чего же ради одного голубого время терять?!",
+    "add": false
   },
   {
     "id": 157,
     "photo": true,
-    "html": "",
-    "add": false
+    "html": "<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "add": true
   },
   {
     "id": 159,
     "photo": false,
-    "html": "- Ватсон, вот я смотрю на вас и думаю... Вы что, гей?\n- Но... но как вы узнали, Холмс?\n- Узнал? Я просто спросил.\nРоберт Куперман, Бруклин\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
+    "html": "- Ватсон, вот я смотрю на вас и думаю... Вы что, гей?\n- Но... но как вы узнали, Холмс?\n- Узнал? Я просто спросил.\nРоберт Куперман, Бруклин",
+    "add": false
   },
   {
     "id": 179,
     "photo": false,
-    "html": "Два гомосексуалиста едут на машине. Один говорит:\n- Останови у леса, что-то живот схватило.\nИдет в лес, присаживается. Вдруг кричит:\n- Вася! Все, доигрались! Ужас! Я родил!\nВторой подходит:\n- Ну ты что, совсем дурак? Как так родил?\n- Да точно родил. Вон, маленькое, ручки, ножки, глазки...\nВася приглядывается:\n- Ну ты все-таки болван. Ну погляди же, на лягушку насрал...\n\n#гейанекдоты #гейюмор\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
-  },
-  {
-    "id": 182,
-    "photo": true,
-    "html": "#гейанекдоты #гейюмор #геймемы",
+    "html": "Два гомосексуалиста едут на машине. Один говорит:\n- Останови у леса, что-то живот схватило.\nИдет в лес, присаживается. Вдруг кричит:\n- Вася! Все, доигрались! Ужас! Я родил!\nВторой подходит:\n- Ну ты что, совсем дурак? Как так родил?\n- Да точно родил. Вон, маленькое, ручки, ножки, глазки...\nВася приглядывается:\n- Ну ты все-таки болван. Ну погляди же, на лягушку насрал...\n\n#гейанекдоты #гейюмор",
     "add": false
-  },
-  {
-    "id": 184,
-    "photo": false,
-    "html": "Гуляет маленький мальчик во дворе. Слышит крик:\n- Вова, иди домой!\n- Ща, мам.\n- Это не мама, а папа.\n- Да вас, пидорасов, фиг разберешь.\n\n#гейанекдоты #гейюмор #родители\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
-  },
-  {
-    "id": 192,
-    "photo": false,
-    "html": "<b>Топ-3 шутки</b>\n\n1. Телеигра \"Слабое звено\".\nВедущая:\n- Вопрос: как называется человек, который спит с мужчиной?\n- Гей!!!\n- Это неправильный ответ. Правильный ответ: женщина!\n\n2. Ссорятся муж с женой:\nЖена: - А у меня, а у меня - любовник есть!\nМуж: - Убью пидараса!\nЖена: - Знаешь, а он совсем даже не голубой!\nМуж: - Отымею и убью!\n\n3. - Знаешь, почему чиновники в Европе не назначают своих детей руководителями Госпредприятий?\n- Не знаю! А почему?\n- Потому что все чиновники в Европе либо педерасты, либо лесбиянки! Нет у них детей!\n- Вот нам бы так!!!\n- Да у нас, в принципе, так и есть...\n\n#гейанекдоты #гейюмор #геймемы\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
-  },
-  {
-    "id": 194,
-    "photo": true,
-    "html": "#гейанекдоты #гейюмор #геймемы",
-    "add": false
-  },
-  {
-    "id": 195,
-    "photo": false,
-    "html": "<b>Топ-3 шутки</b>\n\n1. Мужик-строитель в отпуске закадрил телку. Вечером прогуливаются по набережной, мужик рассказывает:\n- Кровля, бля, не держит... инструмент изношен... бетон, бля, не подвозят вовремя... сроки все время горят… бригадир, бля, орёт...\n- Ну хватит уже о работе - говорит девушка, - давай о главном...\n- А главный - вообще пидорас!!!\n\n2. - Пап, а когда у парня серьга в левом ухе - это что значит?\n- Это значит, что он - единственный сын в семье казака...\n- А если в правом?\n- Тогда это означает, что он пидорас.\n- А когда в обоих?\n- Значит, его отцу не повезло. Единственный сын - и тот пидорас!\n\n3. - Эй, пацан, ты с какого района? Чо одет, как педик?\n- Нормально я одет!\n- Футболка-то розовая.\n- На солнце выгорела. Она раньше красная была.\n- Айфон твой тоже самсунгом был?\n\n#гейанекдоты #гейюмор #геймемы\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
-  },
-  {
-    "id": 199,
-    "photo": false,
-    "html": "Два голубых едут в легковухе. Тут в них сзади врезается грузовик.\nТот голубой, который был за рулем, выходит из машины и идет\nк водителю грузовика:\n- Вы понимаете, что вы злостно нарушили правила движения?\nЯ боюсь, что нам придется с этим разбираться в суде...\n- Не пизди, в рот выебу!\nГолубой возвращается к своей машине и говорит другу:\n- Знаешь, нам, похоже, удастся договориться с ним полюбовно.\n\n#гейанекдоты #гейюмор #гейсвадьба\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
-  },
-  {
-    "id": 200,
-    "photo": true,
-    "html": "#гейанекдоты #гейюмор #геймемы",
-    "add": false
-  },
-  {
-    "id": 202,
-    "photo": false,
-    "html": "- Я горжусь тем, что я чёрный!\nАмерика: - Молодец!\n- Я горжусь тем, что я женщина!\nАмерика: - Молодец!\n- Я горжусь тем, что я гей!\nАмерика: - Молодец!\n- Я горжусь тем, что я белый гетеросексуальный мужчина!\nАмерика: - Да как ты смеешь! Расист-сексист-гомофоб! Ты уволен!\n\n#гейанекдоты #гейюмор\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
-  },
-  {
-    "id": 210,
-    "photo": false,
-    "html": "<b>Топ-3 шутки</b>\n\n1. - Почему на вас красные брюки в крупную клетку?\n- Потому что я шотландец.\n- Но ведь шотландцы носят юбки.\n- А я гей!\n\n2. Откпытое лицо, прямой взгляд, безукоризненная прическа, отлично сидящий\nкостюм, безупречная рубашка и со вкусом подобранный галстук. После ухода\nпосетителя в гостинной оставался едва уловимый запах дорогого слегка\nстаромодного одеколона.\n- Как бы думаете, Ватсон, этот господин - пидор или профессиональный\nмошенник? - спросил Холмс, раскуривая трубку.\n\n3. - Мама, меня в школе мальчишки пидором обзывают!\n- Так дай им за это в лоб!\n- Ну что ты, мама, они все такие хорошенькие!\n\n#гейанекдоты #гейюмор #геймемы\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
-  },
-  {
-    "id": 212,
-    "photo": true,
-    "html": "#гейанекдоты #гейюмор #геймемы",
-    "add": false
-  },
-  {
-    "id": 213,
-    "photo": false,
-    "html": "<b>Топ-3 шутки</b>\n\n1. Вбегает серб с автоматом в небольшой ресторанчик и кричит:\n- Мусульмане есть? Сейчас всех поубиваю!\nЕму отвечают:\n- Нет, здесь нет мусульман!\n- Не верю! Пускай все мужчины покажут свои члены!\nПерепуганные посетители снимают штаны и выкладывают члены на стол.\nВ этот момент в дверях появляется гомосексуалист.\n- О-о-о, у вас сегодня шведский стол!?\n\n2. Борис Николаевич дремлет на концерте, вдруг просыпается и спрашивает:\n– Чевой-то он меня передразнивает?\n- Да это Галкин, пародист.\n- Ну ладно,- говорит Ельцин. - Меня мой друг Билл просил пидорасов\nне обижать.\n\n3. Разговор на гей-вечеринке:\n- Ох, вы знаете, мы потеряли Жоржика....\n- Ах, неужто СПИД?!\n- Да нет, всего-навсего геморрой...\n1304, sisop\n\n#гейанекдоты #гейюмор #геймемы\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
-  },
-  {
-    "id": 217,
-    "photo": false,
-    "html": "— Прикинь, вчера узнал, что Василий — пидарас!\n— Неужели в \"Единую Россию\" вступил?!\n— Да нет, в прямом смысле — с мужиками спит!\n— Из \"Единой России\"?!\n— Нет, вроде... Да откуда мне знать!\n— А не знаешь — так и нечего нормального гея пидарасом обзывать!\n\n#гейанекдоты #гейюмор\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
-  },
-  {
-    "id": 218,
-    "photo": true,
-    "html": "#гейанекдоты #гейюмор #геймемы",
-    "add": false
-  },
-  {
-    "id": 220,
-    "photo": false,
-    "html": "Заходит Василий Иванович в избу, смотрит - Петька сидит, ногти красит.\nРассердился - Ты что, Петька, с педиками связался?\n- Фу, Василий Иванович, как пошло, они не педики, а сексуальные\nменьшинства.\n- Да, Петька, лучше бы ты с педиками... А за связь с меньшевиками\nпойдешь под трибунал...\n\n#гейанекдоты #гейюмор\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "add": true
   },
   {
     "id": 231,
@@ -275,36 +193,60 @@ async function call(method, payload) {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(25000),
   });
   const data = await res.json().catch(() => null);
-  return { ok: res.ok && data?.ok, status: res.status, desc: data?.description || "" };
+  return {
+    ok: res.ok && !!data?.ok,
+    status: res.status,
+    desc: data?.description || "",
+    retryAfter: data?.parameters?.retry_after ?? null,
+  };
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let deleted = 0, edited = 0, realigned = 0, skipped = 0, failed = 0;
+// Telegram rate-limits edits per chat (~20/min). A 429 carries retry_after;
+// honour it and retry up to 5 times instead of dropping the edit.
+async function callRetry(method, payload) {
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    const r = await call(method, payload);
+    if (r.ok) return r;
+    const m = /retry after (\d+)/i.exec(r.desc);
+    const wait = (r.retryAfter ?? (m ? Number(m[1]) : 0)) * 1000;
+    if (r.status === 429 && wait > 0 && attempt < 5) {
+      console.log(`[wait] ${method} ${payload.message_id}: 429, retry after ${Math.round(wait / 1000)}s (attempt ${attempt})`);
+      await sleep(wait + 1500);
+      continue;
+    }
+    return r;
+  }
+}
+let deleted = 0, edited = 0, realigned = 0, skipped = 0, skipOld = 0, failed = 0;
 for (const id of DELETE_IDS) {
-  const r = await call("deleteMessage", { chat_id: chatId, message_id: id });
+  const r = await callRetry("deleteMessage", { chat_id: chatId, message_id: id });
   if (r.ok) { deleted++; console.log(`[ok] deleted ${id}`); }
   else if (/message to delete not found/i.test(r.desc)) { skipped++; console.log(`[skip] ${id} not found`); }
+  else if (/message can't be deleted/i.test(r.desc)) { skipOld++; console.log(`[skip-old] ${id}: older than 48h, leave as is`); }
   else { failed++; console.log(`[err] delete ${id}: ${r.status} ${r.desc}`); }
-  await sleep(350);
+  await sleep(1200);
 }
 for (const [id, text] of Object.entries(EDITS)) {
-  const r = await call("editMessageText", { chat_id: chatId, message_id: Number(id), text, parse_mode: "HTML", disable_web_page_preview: true });
+  const r = await callRetry("editMessageText", { chat_id: chatId, message_id: Number(id), text, parse_mode: "HTML", disable_web_page_preview: true });
   if (r.ok) { edited++; console.log(`[ok] edited ${id}`); }
   else if (/message is not modified/i.test(r.desc)) { skipped++; console.log(`[skip] ${id} not modified`); }
   else { failed++; console.log(`[err] edit ${id}: ${r.status} ${r.desc}`); }
-  await sleep(350);
+  await sleep(3200);
 }
 for (const e of SPOILER_EDITS) {
   const r = e.photo
-    ? await call("editMessageCaption", { chat_id: chatId, message_id: e.id, caption: e.html, parse_mode: "HTML" })
-    : await call("editMessageText", { chat_id: chatId, message_id: e.id, text: e.html, parse_mode: "HTML", disable_web_page_preview: true });
+    ? await callRetry("editMessageCaption", { chat_id: chatId, message_id: e.id, caption: e.html, parse_mode: "HTML" })
+    : await callRetry("editMessageText", { chat_id: chatId, message_id: e.id, text: e.html, parse_mode: "HTML", disable_web_page_preview: true });
   if (r.ok) { realigned++; console.log(`[ok] realigned ${e.id} (${e.add ? "added" : "removed"} spoiler)`); }
   else if (/message is not modified/i.test(r.desc)) { skipped++; console.log(`[skip] ${e.id} not modified`); }
   else if (e.photo && !e.html) { skipped++; console.log(`[warn] clear caption ${e.id}: ${r.status} ${r.desc}`); }
+  else if (/message to edit not found/i.test(r.desc)) { skipped++; console.log(`[skip] ${e.id} not found`); }
+  else if (/message can't be edited/i.test(r.desc)) { skipOld++; console.log(`[skip-old] realign ${e.id}: ${r.status} ${r.desc}`); }
   else { failed++; console.log(`[err] realign ${e.id}: ${r.status} ${r.desc}`); }
-  await sleep(400);
+  await sleep(3200);
 }
-console.log(`[done] deleted=${deleted} edited=${edited} realigned=${realigned} skipped=${skipped} failed=${failed}`);
+console.log(`[done] deleted=${deleted} edited=${edited} realigned=${realigned} skipped=${skipped} skip-old=${skipOld} failed=${failed}`);
 if (failed) process.exit(1);
