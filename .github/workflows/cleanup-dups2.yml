@@ -1,0 +1,31 @@
+name: cleanup-dups2
+# Manual-only one-off (pass 2): replaces old duplicate photo cards with fresh
+# cards (editMessageMedia) and rewrites generated text posts with real archive
+# jokes, then records the new jokes/cards in state.json so they never repeat.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: post-joke
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Cleanup duplicates pass 2
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/cleanup-dups2.mjs
