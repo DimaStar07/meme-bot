@@ -1,8 +1,23 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "data/memes/img/6dbae44790e62028.jpg",
+    "caption": "#гейанекдоты #гейюмор #геймемы\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "ids": [],
+    "memeIds": [
+      "joy-6dbae44790e62028"
+    ],
+    "hashes": [
+      "9c0a870f25ce55fc216c5dcd"
+    ],
+    "texts": [
+      "”, Когда\nЧ \"пидором\"\nназывает\n' реакторчанин\nПепе\nв Ч\n2 Когда\n' \"пидором\"\nназывает чел\nне с Реактора\nя у\nпо!пепе"
+    ],
+    "caption_html": true
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -1629,5 +1644,5 @@
     "Статистика утверждает, что каждый четвёртый мужчина - гей. Мне кажется, что в нашей компании это Вадик, он такой милый..."
   ],
   "spoiler_counter": 182,
-  "updated_at": "2026-12-21T21:27:42.611Z"
+  "updated_at": "2026-12-21T21:28:19.556Z"
 }
