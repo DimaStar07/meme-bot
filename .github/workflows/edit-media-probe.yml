@@ -1,0 +1,39 @@
+name: edit-media-probe
+# Manual-only probe: can the bot replace the picture of an old (>48h) photo post
+# via editMessageMedia? Dispatched with inputs, runs scripts/edit-media-probe.mjs.
+on:
+  workflow_dispatch:
+    inputs:
+      message_id:
+        description: "Telegram message id"
+        required: true
+        type: string
+      image:
+        description: "Repo-relative image path"
+        required: true
+        type: string
+      caption:
+        description: "Optional HTML caption"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Edit media probe
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/edit-media-probe.mjs "${{ inputs.message_id }}" "${{ inputs.image }}" "${{ inputs.caption }}"
