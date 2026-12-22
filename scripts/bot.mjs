@@ -251,6 +251,10 @@ const POLITICAL_PATTERNS = [
   /губернатор/i,
   /чиновник/i,
   /росси(?:я|и|ю|ей|йск)/i,
+  /милонов/i,
+  /экстремист/i,
+  /иноагент/i,
+  /пропаганд/i,
 ];
 
 export function isPolitical(text) {
