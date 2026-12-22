@@ -255,6 +255,19 @@ const POLITICAL_PATTERNS = [
   /экстремист/i,
   /иноагент/i,
   /пропаганд/i,
+  // ---- widened again on 22.12.2026 after #213, #198, #216, #222, #264, #292,
+  // #340 (USSR-era leaders, ideologies, US/EU politics, military commissars):
+  /ельцин/i,
+  /борис\s+николаевич/i,
+  /сталин/i,
+  /(?<![а-яёa-z])либерал/i,
+  /клинтон|хиллари/i,
+  /(?<![а-яёa-z])сша(?![а-яёa-z])/i,
+  /революц/i,
+  /джихад/i,
+  /евросоюз|европейск[а-яё]*\s+союз/i,
+  /(?<![а-яёa-z])дум(?:а|ы|е|у|ой)(?![а-яёa-z])/i,
+  /военком/i,
 ];
 
 export function isPolitical(text) {
