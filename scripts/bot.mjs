@@ -268,6 +268,10 @@ const POLITICAL_PATTERNS = [
   /евросоюз|европейск[а-яё]*\s+союз/i,
   /(?<![а-яёa-z])дум(?:а|ы|е|у|ой)(?![а-яёa-z])/i,
   /военком/i,
+  // ---- Civil War / Chapaev cycle slipped in as #342.2 (22.12.2026).
+  /чапаев|петьк|фурманов/i,
+  /(?<![а-яёa-z])анк[аеу](?![а-яёa-z])/i,
+  /васил(?:ий|ь)\s+иваныч/i,
 ];
 
 export function isPolitical(text) {
