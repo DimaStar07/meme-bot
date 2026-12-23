@@ -1,8 +1,23 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "data/memes/img/card-vsa-76356.png",
+    "caption": "#гейанекдоты #гейюмор #геймемы\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "ids": [],
+    "memeIds": [
+      "card-vsa-76356"
+    ],
+    "hashes": [
+      "6eda8c4abeca782923e4f10a"
+    ],
+    "texts": [
+      "— У Лермонтова есть очень актуальная, вполне современная поэма — про мальчика, которого отдали на воспитание в однополую семью, а он оттуда сбежал. Забыл, как называется…\n— Мцыри."
+    ],
+    "caption_html": true
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -2127,5 +2142,5 @@
     "Порошенко заявил жителям юго-востока, что является русскоязычным.\nТеперь жду, когда он к геям поедет."
   ],
   "spoiler_counter": 254,
-  "updated_at": "2026-12-23T22:58:21.857Z"
+  "updated_at": "2026-12-23T23:28:22.240Z"
 }
