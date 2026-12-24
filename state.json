@@ -1,8 +1,23 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "data/memes/img/card-anr-16324.png",
+    "caption": "#гейанекдоты #гейюмор #геймемы\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "ids": [],
+    "memeIds": [
+      "card-anr-16324"
+    ],
+    "hashes": [
+      "2c22e0a9b86a326b6c264ac4"
+    ],
+    "texts": [
+      "Избушка, избушка, повернись к лесу передом, а ко мне задом!\n— А ты что, добрый молодец, гей?\n— Не волнуйся, проктолог."
+    ],
+    "caption_html": true
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -2307,5 +2322,5 @@
     "В вечном споре физиков и лириков похоже победили педики."
   ],
   "spoiler_counter": 290,
-  "updated_at": "2026-12-24T20:28:41.391Z"
+  "updated_at": "2026-12-24T20:58:28.515Z"
 }
