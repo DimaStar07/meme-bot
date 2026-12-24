@@ -1,8 +1,23 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "data/memes/img/card-vsa-50075.png",
+    "caption": "#гейанекдоты #гейюмор #геймемы\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "ids": [],
+    "memeIds": [
+      "card-vsa-50075"
+    ],
+    "hashes": [
+      "d07c93d0c0b27a4421108780"
+    ],
+    "texts": [
+      "— Гомосексуалист — звучит оскорбительно, нужно говорить гомосексуал.\n— Ага, коммунист тоже звучит как-то не очень, нужно говорить коммунал."
+    ],
+    "caption_html": true
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -2277,5 +2292,5 @@
     "Судя по нашему времени, после легализации однополых браков, следующим шагом будет легализация браков с компьютерами."
   ],
   "spoiler_counter": 284,
-  "updated_at": "2026-12-24T16:58:29.134Z"
+  "updated_at": "2026-12-24T17:28:31.039Z"
 }
