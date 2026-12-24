@@ -1,8 +1,23 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "data/memes/img/card-anr-73022.png",
+    "caption": "#гейанекдоты #гейюмор #геймемы\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "ids": [],
+    "memeIds": [
+      "card-anr-73022"
+    ],
+    "hashes": [
+      "1bcbbd87c24aa879a8c71ced"
+    ],
+    "texts": [
+      "Педик заходит в церковь и видит попа с кадилом. Ну, и кричит ему (с соответствующей интонацией):\n— Мууущиина! Муущиииинаа в сарафане!!.. У вас сумочка горит!"
+    ],
+    "caption_html": true
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -2172,5 +2187,5 @@
     "Арахногомофобия: Боязнь паучков - гомиков."
   ],
   "spoiler_counter": 263,
-  "updated_at": "2026-12-24T02:58:20.575Z"
+  "updated_at": "2026-12-24T03:28:20.251Z"
 }
