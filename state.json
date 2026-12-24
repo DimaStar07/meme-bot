@@ -1,8 +1,23 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "data/memes/img/card-232188.png",
+    "caption": "#гейанекдоты #гейюмор #геймемы\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "ids": [],
+    "memeIds": [
+      "card-232188"
+    ],
+    "hashes": [
+      "be576202a142a4105b66868f"
+    ],
+    "texts": [
+      "Понравился прошедший гей-парад...\nПравда те пидоры, которые с флажками, были так себе...\nЗато те, которые с иконами и те, которые с дубинками - впечатлили."
+    ],
+    "caption_html": true
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -2157,5 +2172,5 @@
     "В Москве разрешили гей—парад. Теперь рядом с парком Горького можно строить парк Сладкого."
   ],
   "spoiler_counter": 260,
-  "updated_at": "2026-12-24T01:42:44.444Z"
+  "updated_at": "2026-12-24T01:58:18.862Z"
 }
