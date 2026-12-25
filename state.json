@@ -1,8 +1,24 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "https://sun9-48.vkuserphoto.ru/s/v1/ig2/uwKZLlD1i_Wcjw5IW8oaOHjIWLzCnFWYrecXN9Y8hJ0kas7kEKQhk3tOzFYwyuGhDX1hXTVKR0e9PrvKcI0VR1BU.jpg?quality=95&as=32x38,48x58,72x87,108x130,160x192,240x288,360x433,480x577,540x649,550x661&from=bu&u=6VLORoW-ZNWVcnlmNP5QjF5EfZ0Geudo8sZ4e4wxDg8&cs=550x0",
+    "caption": "#пошлыйюмор\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "ids": [],
+    "memeIds": [
+      "vk-mdk-uwKZLlD1i_Wcjw5IW8oaOHjIWLzCnFWYrecXN9Y8hJ0kas7kEKQhk3tOzFYwyuGhDX1hXTVKR0e9PrvKcI0VR1BU"
+    ],
+    "hashes": [
+      "2c1a785978b8690a8a3e1417"
+    ],
+    "texts": [
+      "ДЕВЧШКЯ: ТЫ ВООБЩЕ\nЧЕГО-НИБУДЬ БОИШЬСЯ?\nЯ:\nБлин, у меня сиськофобия, скинь\nсисечки пж, хочу страху в глаза\nпосмотреть\n„с Ч\nСРО \\ |\n\\ ``\nуче"
+    ],
+    "tagsText": "ДЕВЧШКЯ: ТЫ ВООБЩЕ\nЧЕГО-НИБУДЬ БОИШЬСЯ?\nЯ:\nБлин, у меня сиськофобия, скинь\nсисечки пж, хочу страху в глаза\nпосмотреть\n„с Ч\nСРО \\ |\n\\ ``\nуче",
+    "caption_html": true
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -2352,5 +2368,5 @@
     "Признак взросления - когда в \"Трёх мушкетерах\" начинаешь болеть за Ришелье - государственника, которому мотали нервы четыре алкоголика, три проститутки и дегенерат в короне."
   ],
   "spoiler_counter": 299,
-  "updated_at": "2026-12-25T06:50:46.950Z"
+  "updated_at": "2026-12-25T06:58:19.575Z"
 }
