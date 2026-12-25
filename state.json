@@ -1,8 +1,24 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "https://sun9-63.vkuserphoto.ru/s/v1/ig2/Dpt9mRhuMKPpmFUgrF4fMb-JkBse9kroqKn-Exp15jgX_eOw_62WrJbywq3wyGXj_f7YXknkmWmj0iCQUQla8ALZHIr-RA.jpg?quality=96&as=32x41,48x61,72x92,108x137,160x203,240x305,360x458,480x610,540x687,640x814,720x915,1080x1373,1280x1627,1440x1831,1699x2160&from=bu&u=Ue_HBi2XSZ_J_Fkvv3Xr7tTo-Kfk2WC_-ysMtMWoOdw&cs=640x0",
+    "caption": "#пошлыйюмор\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "ids": [],
+    "memeIds": [
+      "vk-mdk-Dpt9mRhuMKPpmFUgrF4fMb-JkBse9kroqKn-Exp15jgX_eOw_62WrJbywq3wyGXj_f7YXknkmWmj0iCQUQla8ALZHIr-RA"
+    ],
+    "hashes": [
+      "a97b5ce9e5085228618ab775"
+    ],
+    "texts": [
+      "о мимозырька\n— Простите, святой отец, ибо я\nсогрешил. В прошлую пятницу я\nпереспал с мужчиной.\n— И не перезвонил.\n— Что?\n—'Чте?\n- НУ НАХЕР"
+    ],
+    "tagsText": "о мимозырька\n— Простите, святой отец, ибо я\nсогрешил. В прошлую пятницу я\nпереспал с мужчиной.\n— И не перезвонил.\n— Что?\n—'Чте?\n- НУ НАХЕР",
+    "caption_html": true
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -2397,5 +2413,5 @@
     "Все считали, что ковбои - это герои прерий и Голливуда... Оказалось -\nобыкновенные пидорасы!"
   ],
   "spoiler_counter": 308,
-  "updated_at": "2026-12-25T19:58:21.407Z"
+  "updated_at": "2026-12-25T20:28:18.086Z"
 }
