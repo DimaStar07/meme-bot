@@ -16,6 +16,7 @@ import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isGayJoke, isPolitical } from "./bot.mjs";
+import { replaceNames } from "./names.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const POOL = join(ROOT, "data", "memes", "pool.json");
@@ -38,7 +39,7 @@ const have = new Set(memes.map((m) => String(m.id)));
 
 // A card needs text that fits a square without shrinking to a footnote.
 // --all re-renders every existing card from the pool instead of adding new ones.
-const picked = RERENDER
+let picked = RERENDER
   ? memes
       .filter((m) => /^card-/.test(String(m.id)) && m.text)
       .map((m) => ({ id: String(m.id).replace(/^card-/, ""), text: m.text }))
@@ -59,6 +60,9 @@ if (!picked.length) {
   console.log("[info] nothing new to draw");
   process.exit(0);
 }
+
+// Owner's rule: person names on cards are the same channel cast as in posts.
+picked = picked.map((j) => ({ ...j, text: replaceNames(j.text) }));
 
 // The renderer takes a JSON job file so quoting never touches the shell.
 if (!existsSync(WORK)) {
