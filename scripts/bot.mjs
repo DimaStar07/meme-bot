@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { replaceNames } from "./names.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const STATE_PATH = join(ROOT, "state.json");
@@ -320,6 +321,47 @@ export function isGayJoke(text) {
   return GAY_THEME.some((re) => re.test(text));
 }
 
+// ---- Additional channel topics (25.12.2026) ------------------------------
+// The owner added eight topics next to the gay jokes. Labels are kept in the
+// owner's spelling ("серцеед", "рваные тузы") on purpose. "пошлый юмор" is a
+// genre, so it matches by dirty vocabulary instead of the literal phrase.
+// Sexual vocabulary only. General obscenity (хуй, пизда, ебать, блядь) is not
+// a marker of the genre by itself: "Вопрос в редакцию... нахуй" is a wordplay
+// joke, not dirty humour. The topic is about sex and bodies in the punchline.
+const DIRTY_RE =
+  /(?<![а-яё])(?:секс(?:а|у|ом|е|альн[а-яё]*)?|минет(?:а|ом|е|ы|ов)?|оргазм[а-яё]*|трахал[а-яё]*|трахать|трахает|трахают|трахаю|трахался|трахаются|трахнул[а-яё]*|трахн[а-яё]*|онанизм|онанист[а-яё]*|мастурби[а-яё]*|мастурбир[а-яё]*|порн[а-яё]+|проститутк[а-яё]*|проститут[а-яё]*|презерватив[а-яё]*|сперм[а-яё]*|эрекц[а-яё]*|эректильн[а-яё]*|вагин[а-яё]*|клитор[а-яё]*|любовниц[а-яё]*|любовник[а-яё]*|голеньк[а-яё]*|голый|голая|голое|голую|голые|голых|голым|голого|голой|раздет[а-яё]*|раздева[а-яё]*|письк[а-яё]*|писю|сиськ[а-яё]*|сисек|сисяст[а-яё]*|тит[ьи]к[а-яё]*|груд[ьи](?![а-яё])|груд(?:ей|ями)|кончил[а-яё]*|кончить|возбудил[а-яё]*|возбужд[а-яё]*|трусик[а-яё]*|трусики|лифчик[а-яё]*|переспал[а-яё]*|переспать|интим[а-яё]*|извращен[а-яё]*|похотл[а-яё]*|разврат[а-яё]*|нимфоманк[а-яё]*|стриптиз[а-яё]*|дрочил[а-яё]*|дрочит[а-яё]*|дрочк[а-яё]*|сперматозоид[а-яё]*|яйцеклетк[а-яё]*|полов(?:ой|ая|ые|ых|ым)\s+(?:акт|орган|жизн|связ|член)|пошл(?:ый|ая|ое|ые|ого|ой|ом|ую|ых|ым)\s+(?:анекдот|шутк|юмор)[а-яё]*)(?![а-яё])/i;
+
+export const TOPIC_THEMES = [
+  { label: "коч", tag: "#коч", re: /(?<![а-яё])коч(?![а-яё])|коч[\s-]*братан/i },
+  { label: "голда", tag: "#голда", re: /(?<![а-яё])голд(?:а|ы|е|у|ой|ою)(?![а-яё])/i },
+  { label: "пантера", tag: "#пантера", re: /пантер/i },
+  { label: "кабилджон", tag: "#кабилджон", re: /к[аоы]б[иеы]лдж?он/i },
+  { label: "серцеед", tag: "#серцеед", re: /сер[д]?ц[её]ед/i },
+  { label: "пошлый юмор", tag: "#пошлыйюмор", re: DIRTY_RE },
+  { label: "рваные тузы", tag: "#рваныетузы", re: /(?:рван[а-яё]*\s+туз|туз[а-яё]*\s+рван)/i },
+  { label: "сочный отчим озабочен", tag: "#отчим", re: /(?<![а-яё])отчим[а-яё]*[\s\S]*озабоч|озабоч[\s\S]*(?<![а-яё])отчим/i },
+];
+
+// All new-topic entries whose pattern matches the text.
+export function topicsFor(text) {
+  if (!text) return [];
+  const s = String(text);
+  return TOPIC_THEMES.filter((t) => t.re.test(s));
+}
+
+// Accepts either a label ("коч") or a topic object.
+export function matchesTopic(text, topic) {
+  if (!text) return false;
+  const re = typeof topic === "string" ? TOPIC_THEMES.find((t) => t.label === topic)?.re : topic?.re;
+  return re ? re.test(String(text)) : false;
+}
+
+// What the channel may post: gay jokes (the core theme) plus the eight added
+// topics. Still never a political joke: isPolitical() is applied separately.
+export function isPostableJoke(text) {
+  return isGayJoke(text) || topicsFor(text).length > 0;
+}
+
 // The channel's easter egg: a spoiler that hides the same phrase everywhere.
 // Telegram renders <tg-spoiler> as a blur the reader taps to reveal. Every
 // third sent post carries it; the counter lives in state so restarts do not
@@ -340,28 +382,39 @@ export function truncate(text, limit = TG_LIMIT) {
 }
 
 export function hashtagsFor(text, kind = "joke") {
-  const t = String(text || "").toLowerCase();
+  const raw = String(text || "");
+  const t = raw.replace(/<[^>]*>/g, " ").toLowerCase();
   const tags = [];
-  // Broad tags always apply: these are the queries people actually type.
-  tags.push("#гейанекдоты");
-  tags.push("#гейюмор");
-  if (kind === "meme" || kind === "digest") tags.push("#геймемы");
-  // One topic tag chosen from the joke itself, so search finds the concrete
-  // thing ("гей-парад", "каминг-аут"), not just the generic feed name.
-  const topic =
-    /гей[- ]парад|парад/.test(t) ? "#гейпарад"
-    : /каминг[- ]?аут|признал|призналс/.test(t) ? "#камингаут"
-    : /гей[- ]клуб|клуб/.test(t) ? "#гейклуб"
-    : /свидан|встреча/.test(t) ? "#свидание"
-    : /свадьб|жен[аи]/.test(t) ? "#гейсвадьба"
-    : /работ|начальник|шеф|коллег/.test(t) ? "#работа"
-    : /родител|мама|мать|папа|отец|бабушк/.test(t) ? "#родители"
-    : /интернет|приложен|тикток|tinder|tinder/i.test(t) ? "#знакомства"
-    : /арми|военн/.test(t) ? "#армия"
-    : /врач|доктор|больниц|аптек/.test(t) ? "#врач"
-    : /спортзал|фитнес|качалк|тренажер/.test(t) ? "#спортзал"
-    : null;
-  if (topic && !tags.includes(topic)) tags.push(topic);
+  const gay = isGayJoke(raw);
+  if (gay) {
+    // Broad tags for the core theme: these are the queries people type.
+    tags.push("#гейанекдоты");
+    tags.push("#гейюмор");
+    if (kind === "meme" || kind === "digest") tags.push("#геймемы");
+  }
+  // Added topics get their own searchable tag.
+  for (const topic of topicsFor(raw)) {
+    if (!tags.includes(topic.tag)) tags.push(topic.tag);
+    if (!gay) break; // one topic tag per post is enough
+  }
+  if (gay) {
+    // One topic tag chosen from the joke itself, so search finds the concrete
+    // thing ("гей-парад", "каминг-аут"), not just the generic feed name.
+    const topic =
+      /гей[- ]парад|парад/.test(t) ? "#гейпарад"
+      : /каминг[- ]?аут|признал|призналс/.test(t) ? "#камингаут"
+      : /гей[- ]клуб|клуб/.test(t) ? "#гейклуб"
+      : /свидан|встреча/.test(t) ? "#свидание"
+      : /свадьб|жен[аи]/.test(t) ? "#гейсвадьба"
+      : /работ|начальник|шеф|коллег/.test(t) ? "#работа"
+      : /родител|мама|мать|папа|отец|бабушк/.test(t) ? "#родители"
+      : /интернет|приложен|тикток|tinder/i.test(t) ? "#знакомства"
+      : /арми|военн/.test(t) ? "#армия"
+      : /врач|доктор|больниц|аптек/.test(t) ? "#врач"
+      : /спортзал|фитнес|качалк|тренажер/.test(t) ? "#спортзал"
+      : null;
+    if (topic && !tags.includes(topic)) tags.push(topic);
+  }
   // At most three: a wall of tags looks like spam and Telegram search does not
   // reward it.
   return tags.slice(0, 3).join(" ");
@@ -614,31 +667,83 @@ export function pickPoolJokes(state, { theme = null, limit = 1, maxLen = 900 } =
     // Only real archive anecdotes: generated ones read as neural slop and were
     // retired on 16.12.2026.
     .filter((j) => !/^gen-/.test(String(j.id)))
-    // The channel only posts gay jokes now. Everything else in the 5910-joke
-    // archive stays available but unselected.
-    .filter((j) => isGayJoke(j.text))
+    // The channel posts gay jokes plus the topics added on 25.12.2026
+    // (коч, голда, пантера, кабилджон, серцеед, пошлый юмор, рваные тузы,
+    // сочный отчим озабочен). Everything else stays in the archive unselected.
+    .filter((j) => isPostableJoke(j.text))
     // Topic policy: no jokes about politics, power or war. The pool path used
     // to miss this check, which is how vsa-8309 ("Владимир Владимирович,
     // бензин дорожает") reached the channel as #282.
     .filter((j) => !isPolitical(j.text));
 
   const matched = theme ? pool.filter((j) => matchesTheme(j.text, theme)) : [];
-  const source = matched.length >= limit ? matched : pool;
   // A ranked joke beats an unranked one, then the quality score decides, then
   // the archive rating. Ranking is rebuilt by scripts/rank-jokes.mjs; if it is
   // missing, every rank is null and the order falls back to the rating.
-  const sorted = [...source].sort((a, b) => (b.rank ?? -1) - (a.rank ?? -1) || b.score - a.score);
-  const out = [];
-  for (const j of sorted) {
-    if (isRepeatText(j.text, history, hashes)) continue;
-    out.push(j);
-    // Block near-duplicates of this pick within the same digest too.
-    const c = canonText(j.text);
-    if (c.length >= 15 && !history.keys.has(c)) {
-      history.keys.add(c);
-      history.shingles.push(charShingles(c));
+  const byRank = (a, b) => (b.rank ?? -1) - (a.rank ?? -1) || b.score - a.score;
+  const sortedPool = [...pool].sort(byRank);
+  let groups;
+  if (matched.length >= limit) {
+    groups = [[...matched].sort(byRank)];
+  } else {
+    // The added topics must actually reach the feed. rank-jokes.mjs only
+    // scored the original gay pool, so an unranked "пошлый юмор" joke would
+    // sit behind all ~400 ranked gay jokes for weeks. Mix the two streams:
+    // core gay jokes and added-topic jokes, alternating who leads. One of
+    // three digest entries is from the added topics; single jokes alternate.
+    const core = [...pool].filter((j) => isGayJoke(j.text)).sort(byRank);
+    const other = [...pool].filter((j) => !isGayJoke(j.text)).sort(byRank);
+    if (!core.length || !other.length) {
+      groups = [sortedPool];
+    } else {
+      // spoiler_counter counts sent posts and moves together with cycle:
+      // six consecutive posts cover two full digest/joke/meme rounds, so the
+      // parity flips from one round to the next.
+      const phase = (((Number(state.spoiler_counter) || 0) % 6) + 6) % 6;
+      const preferOther = phase >= 3;
+      groups =
+        limit >= 3
+          ? preferOther
+            ? [other, core, core]
+            : [core, other, core]
+          : preferOther
+            ? [other, core]
+            : [core, other];
+      // Any remaining slots are filled from the rest of the pool by rank.
+      groups.push(sortedPool);
     }
+  }
+  const out = [];
+  const used = new Set();
+  const tryGroup = (arr) => {
+    for (const j of arr) {
+      if (used.has(j.id)) continue;
+      if (isRepeatText(j.text, history, hashes)) continue;
+      // Owner's rule: person names in jokes are replaced with the channel cast.
+      const display = replaceNames(j.text);
+      if (display !== j.text) {
+        if (hashes.has(textHash(display)) || isRepeatText(display, history, hashes)) continue;
+      }
+      used.add(j.id);
+      out.push(display === j.text ? j : { ...j, text: display, rawText: j.text });
+      // Block near-duplicates of this pick within the same digest too.
+      const c = canonText(display);
+      if (c.length >= 15 && !history.keys.has(c)) {
+        history.keys.add(c);
+        history.shingles.push(charShingles(c));
+      }
+      return true;
+    }
+    return false;
+  };
+  for (const g of groups) {
     if (out.length >= limit) break;
+    if (tryGroup(g)) continue;
+    // The preferred group is exhausted or all its candidates repeat: fill
+    // this slot from any other group before giving up.
+    for (const g2 of groups) {
+      if (g2 !== g && tryGroup(g2)) break;
+    }
   }
   return out;
 }
@@ -681,6 +786,7 @@ export function buildPoolJoke(state, date = new Date()) {
     ids: [joke.id],
     hashes: [textHash(joke.text)],
     texts: [joke.text],
+    topics: topicsFor(joke.text).map((t) => t.label),
   };
 }
 
@@ -777,7 +883,7 @@ export function buildMeme(state) {
   const fresh = loadMemes().filter(
     (m) =>
       !published.has(m.id) &&
-      isGayJoke(m.text) &&
+      isPostableJoke(m.text) &&
       !isPolitical(m.text) &&
       !/^gen-|card-gen-/.test(String(m.id) + String(m.source || "")) &&
       !isRepeatText(m.text, history, sentHashes)
@@ -826,6 +932,9 @@ export function buildMeme(state) {
     // so the same joke cannot come back later as a text post or another card.
     hashes: [textHash(meme.text)],
     texts: [meme.text],
+    // Caption is empty for pictures; hashtags are matched against the text
+    // printed inside the picture instead.
+    tagsText: meme.text,
   };
 }export function moscowWeekday(date = new Date()) {
   // Monday = 0 ... Sunday = 6 (THEMES index order).
@@ -847,17 +956,19 @@ export function buildDigest(items, state) {
   const fresh = pickUnpublished(safe, state);
   if (fresh.length === 0) return null;
   const top = fresh.slice(0, 3);
+  // Owner's rule: person names in jokes are replaced with the channel cast.
+  const shown = top.map((it) => replaceNames(it.text));
   // Do not claim "top by rating" when ratings are unavailable (main page down).
   const rated = top.some((it) => it.score > 0);
   const title = rated ? `Топ-${top.length} шутки дня` : "Свежие шутки дня";
-  const body = top.map((it, i) => `${i + 1}. ${it.text}`).join("\n\n");
+  const body = shown.map((t, i) => `${i + 1}. ${t}`).join("\n\n");
   const text = buildMessage(`<b>${title}</b>\n\n`, body);
   return {
     kind: "digest",
     text,
     ids: top.map((it) => String(it.id)),
-    hashes: top.map((it) => textHash(it.text)),
-    texts: top.map((it) => it.text),
+    hashes: shown.map((t) => textHash(t)),
+    texts: shown,
     rated,
   };
 }
@@ -869,13 +980,14 @@ export function buildRubric(items, state, date = new Date()) {
   const theme = themeFor(date);
   const matched = fresh.filter((it) => matchesTheme(it.text, theme));
   const joke = matched[0] || fresh[0];
+  const display = replaceNames(joke.text);
   const header = matched[0] ? `<b>Рубрика: ${escapeHtml(theme.label)}</b>\n\n` : "";
   return {
     kind: "rubric",
-    text: buildMessage(header, joke.text),
+    text: buildMessage(header, display),
     ids: [String(joke.id)],
-    hashes: [textHash(joke.text)],
-    texts: [joke.text],
+    hashes: [textHash(display)],
+    texts: [display],
     themed: Boolean(matched[0]),
     theme: theme.label,
   };
