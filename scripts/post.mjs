@@ -193,7 +193,7 @@ async function main() {
     // Hashtags are how people find a small channel inside Telegram search:
     // nobody browses the catalog, but "гей анекдоты" is a real query. Two tags
     // per post stay tasteful and cover the feed with searchable words.
-    const tags = hashtagsFor(post.kind === "meme" ? post.caption || "" : post.text, post.kind);
+    const tags = hashtagsFor(post.tagsText || (post.kind === "meme" ? post.caption || "" : post.text), post.kind);
     if (tags) {
       if (post.photo) {
         post.caption = post.caption ? `${post.caption}\n\n${tags}` : tags;
