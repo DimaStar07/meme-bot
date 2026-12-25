@@ -1,24 +1,8 @@
 {
-  "cycle": 2,
+  "cycle": 0,
   "attempts": 0,
-  "pending": {
-    "kind": "meme",
-    "photo": "https://sun9-63.vkuserphoto.ru/s/v1/ig2/Dpt9mRhuMKPpmFUgrF4fMb-JkBse9kroqKn-Exp15jgX_eOw_62WrJbywq3wyGXj_f7YXknkmWmj0iCQUQla8ALZHIr-RA.jpg?quality=96&as=32x41,48x61,72x92,108x137,160x203,240x305,360x458,480x610,540x687,640x814,720x915,1080x1373,1280x1627,1440x1831,1699x2160&from=bu&u=Ue_HBi2XSZ_J_Fkvv3Xr7tTo-Kfk2WC_-ysMtMWoOdw&cs=640x0",
-    "caption": "#пошлыйюмор\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "ids": [],
-    "memeIds": [
-      "vk-mdk-Dpt9mRhuMKPpmFUgrF4fMb-JkBse9kroqKn-Exp15jgX_eOw_62WrJbywq3wyGXj_f7YXknkmWmj0iCQUQla8ALZHIr-RA"
-    ],
-    "hashes": [
-      "a97b5ce9e5085228618ab775"
-    ],
-    "texts": [
-      "о мимозырька\n— Простите, святой отец, ибо я\nсогрешил. В прошлую пятницу я\nпереспал с мужчиной.\n— И не перезвонил.\n— Что?\n—'Чте?\n- НУ НАХЕР"
-    ],
-    "tagsText": "о мимозырька\n— Простите, святой отец, ибо я\nсогрешил. В прошлую пятницу я\nпереспал с мужчиной.\n— И не перезвонил.\n— Что?\n—'Чте?\n- НУ НАХЕР",
-    "caption_html": true
-  },
-  "pending_kind": "meme",
+  "pending": null,
+  "pending_kind": null,
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -844,7 +828,8 @@
     "card-563971",
     "vk-mdk-uwKZLlD1i_Wcjw5IW8oaOHjIWLzCnFWYrecXN9Y8hJ0kas7kEKQhk3tOzFYwyuGhDX1hXTVKR0e9PrvKcI0VR1BU",
     "vk-mdk-rDnYnv53qQW1MlCvb6QAPwc0oc1F05GoWs6vLY0XjEEWMl4z77TmEVsbHrRuyR2XK9FPRW64E0srw0msf5gHx3HG",
-    "vk-mdk-bQsIjBkAl4URf3-b6YZuy74XNni2rFjF0hxIbuND7at2izmsm_2d37uCsYcSNJE3-7jyqUhYlzayohRY3R0cP5-6JQ4Nvw"
+    "vk-mdk-bQsIjBkAl4URf3-b6YZuy74XNni2rFjF0hxIbuND7at2izmsm_2d37uCsYcSNJE3-7jyqUhYlzayohRY3R0cP5-6JQ4Nvw",
+    "vk-mdk-Dpt9mRhuMKPpmFUgrF4fMb-JkBse9kroqKn-Exp15jgX_eOw_62WrJbywq3wyGXj_f7YXknkmWmj0iCQUQla8ALZHIr-RA"
   ],
   "sent_hashes": [
     "8304ab2af1f720b637196b7d",
@@ -1608,7 +1593,8 @@
     "0c79af9470e0351e8d972859",
     "a58c76a1615f43158fc079ad",
     "c1b01bcd02cbf1b7adb9339e",
-    "ab0f38adc3883fca020ed7d9"
+    "ab0f38adc3883fca020ed7d9",
+    "a97b5ce9e5085228618ab775"
   ],
   "sent_texts": [
     "— В аэропорт, пожалуйста!\n— Кстати, наше такси очень прогрессивное.\n— Ну ок.\n— Вчера вез лесбийскую пару.\n— Как скажете.\n— У нас гей-френдли такси.\n— Ладно.\n— Это их личное дело, понимаете?\n— Давайте уже поедем!\n— Странно, что в XXI веке находятся люди…\n— ВЕЗИ МЕНЯ, МРАЗЬ!",
@@ -2410,8 +2396,9 @@
     "Услуга \"Педикюр\": юридическая поддержка подготовки брачных контрактов для однополых браков...",
     "Муж купил жене несколько одинаковых трусиков одного цвета.\n- Они же совсем одинаковые! Зачем ты их купил? Люди подумают, что я не меняю нижнее бельe!\n- Какие люди?",
     "- Как стричься будем, молодой человек, под канадку?\n- Я что, на пидора похож?! Под канадца стригите!",
-    "Все считали, что ковбои - это герои прерий и Голливуда... Оказалось -\nобыкновенные пидорасы!"
+    "Все считали, что ковбои - это герои прерий и Голливуда... Оказалось -\nобыкновенные пидорасы!",
+    "о мимозырька\n— Простите, святой отец, ибо я\nсогрешил. В прошлую пятницу я\nпереспал с мужчиной.\n— И не перезвонил.\n— Что?\n—'Чте?\n- НУ НАХЕР"
   ],
-  "spoiler_counter": 308,
-  "updated_at": "2026-12-25T20:28:18.086Z"
+  "spoiler_counter": 309,
+  "updated_at": "2026-12-25T20:28:21.613Z"
 }
