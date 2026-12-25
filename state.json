@@ -1,8 +1,24 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "https://sun9-47.vkuserphoto.ru/s/v1/ig2/bQsIjBkAl4URf3-b6YZuy74XNni2rFjF0hxIbuND7at2izmsm_2d37uCsYcSNJE3-7jyqUhYlzayohRY3R0cP5-6JQ4Nvw.jpg?quality=95&as=32x48,48x72,72x108,108x161,160x239,240x358,360x538,480x717,540x807,640x956,720x1076,723x1080&from=bu&u=oMz4kDb_3mJpHFZkfB-ORH0beRt7BMGxh64S62z2GdU&cs=640x0",
+    "caption": "#пошлыйюмор\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "ids": [],
+    "memeIds": [
+      "vk-mdk-bQsIjBkAl4URf3-b6YZuy74XNni2rFjF0hxIbuND7at2izmsm_2d37uCsYcSNJE3-7jyqUhYlzayohRY3R0cP5-6JQ4Nvw"
+    ],
+    "hashes": [
+      "467c2269caeeb9e31928b9f6"
+    ],
+    "texts": [
+      "© Отта № Нк Съацепде 181 :\nМне нужна девушка красивая,\nсо своим бизнесом, развратная\nтолько со мной, очень\nначитанная и чтобы хорошо\nготовила. А я ей писечку.\n®\n\\ ›\nса ч\n/ Е\nЭТО ЧТо ТяК СЛОЖНО?\n= |"
+    ],
+    "tagsText": "© Отта № Нк Съацепде 181 :\nМне нужна девушка красивая,\nсо своим бизнесом, развратная\nтолько со мной, очень\nначитанная и чтобы хорошо\nготовила. А я ей писечку.\n®\n\\ ›\nса ч\n/ Е\nЭТО ЧТо ТяК СЛОЖНО?\n= |",
+    "caption_html": true
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -2382,5 +2398,5 @@
     "Парень девушке - сделай мне минет.\n- Ну, давай в следующий раз. Я не очень хорошо умею.\n- НИХУЯ СЕБЕ! А к следующему разу ты где научишься?:D."
   ],
   "spoiler_counter": 305,
-  "updated_at": "2026-12-25T14:58:24.412Z"
+  "updated_at": "2026-12-25T16:15:52.447Z"
 }
