@@ -1,8 +1,24 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "meme",
+    "photo": "https://sun9-54.vkuserphoto.ru/s/v1/ig2/rDnYnv53qQW1MlCvb6QAPwc0oc1F05GoWs6vLY0XjEEWMl4z77TmEVsbHrRuyR2XK9FPRW64E0srw0msf5gHx3HG.jpg?quality=95&as=32x47,48x71,72x106,108x160,160x236,240x355,360x532,480x709,540x798,640x946,720x1064,866x1280&from=bu&u=rIlJtOK5foCQj26pzaVhjXz3A4THvKg2Nei2JX70yzg&cs=640x0",
+    "caption": "#пошлыйюмор\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
+    "ids": [],
+    "memeIds": [
+      "vk-mdk-rDnYnv53qQW1MlCvb6QAPwc0oc1F05GoWs6vLY0XjEEWMl4z77TmEVsbHrRuyR2XK9FPRW64E0srw0msf5gHx3HG"
+    ],
+    "hashes": [
+      "6da231f9ab9554872dd965d5"
+    ],
+    "texts": [
+      "ДЕВУШКИ ПОСЛЕ СЕКСА\n1, #3 Дов\n4 е_®  ТОВЫ Е\n2’ т с ых \\® <\nао — А я ` <\n\\х / мы | ч\nПАРНИ ПОСЛЕ СЕКСА\nа СМЫСоЛ Вот\nетово вот всево Е"
+    ],
+    "tagsText": "ДЕВУШКИ ПОСЛЕ СЕКСА\n1, #3 Дов\n4 е_®  ТОВЫ Е\n2’ т с ых \\® <\nао — А я ` <\n\\х / мы | ч\nПАРНИ ПОСЛЕ СЕКСА\nа СМЫСоЛ Вот\nетово вот всево Е",
+    "caption_html": true
+  },
+  "pending_kind": "meme",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -2367,5 +2383,5 @@
     "Некоторым пидарасам было обидно, что должность не позволяет им участвовать в гей—параде, и они его запретили."
   ],
   "spoiler_counter": 302,
-  "updated_at": "2026-12-25T09:41:16.028Z"
+  "updated_at": "2026-12-25T10:39:00.564Z"
 }
