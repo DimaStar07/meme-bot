@@ -1,25 +1,9 @@
 {
-  "cycle": 2,
+  "cycle": 0,
   "attempts": 0,
-  "pending": {
-    "kind": "meme",
-    "photo": "https://sun9-47.vkuserphoto.ru/s/v1/ig2/bQsIjBkAl4URf3-b6YZuy74XNni2rFjF0hxIbuND7at2izmsm_2d37uCsYcSNJE3-7jyqUhYlzayohRY3R0cP5-6JQ4Nvw.jpg?quality=95&as=32x48,48x72,72x108,108x161,160x239,240x358,360x538,480x717,540x807,640x956,720x1076,723x1080&from=bu&u=oMz4kDb_3mJpHFZkfB-ORH0beRt7BMGxh64S62z2GdU&cs=640x0",
-    "caption": "#пошлыйюмор\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "ids": [],
-    "memeIds": [
-      "vk-mdk-bQsIjBkAl4URf3-b6YZuy74XNni2rFjF0hxIbuND7at2izmsm_2d37uCsYcSNJE3-7jyqUhYlzayohRY3R0cP5-6JQ4Nvw"
-    ],
-    "hashes": [
-      "467c2269caeeb9e31928b9f6"
-    ],
-    "texts": [
-      "© Отта № Нк Съацепде 181 :\nМне нужна девушка красивая,\nсо своим бизнесом, развратная\nтолько со мной, очень\nначитанная и чтобы хорошо\nготовила. А я ей писечку.\n®\n\\ ›\nса ч\n/ Е\nЭТО ЧТо ТяК СЛОЖНО?\n= |"
-    ],
-    "tagsText": "© Отта № Нк Съацепде 181 :\nМне нужна девушка красивая,\nсо своим бизнесом, развратная\nтолько со мной, очень\nначитанная и чтобы хорошо\nготовила. А я ей писечку.\n®\n\\ ›\nса ч\n/ Е\nЭТО ЧТо ТяК СЛОЖНО?\n= |",
-    "caption_html": true
-  },
-  "pending_kind": "meme",
-  "pending_attempts": 1,
+  "pending": null,
+  "pending_kind": null,
+  "pending_attempts": 0,
   "published_ids": [
     "1653646",
     "1653642",
@@ -839,7 +823,8 @@
     "card-348757",
     "card-563971",
     "vk-mdk-uwKZLlD1i_Wcjw5IW8oaOHjIWLzCnFWYrecXN9Y8hJ0kas7kEKQhk3tOzFYwyuGhDX1hXTVKR0e9PrvKcI0VR1BU",
-    "vk-mdk-rDnYnv53qQW1MlCvb6QAPwc0oc1F05GoWs6vLY0XjEEWMl4z77TmEVsbHrRuyR2XK9FPRW64E0srw0msf5gHx3HG"
+    "vk-mdk-rDnYnv53qQW1MlCvb6QAPwc0oc1F05GoWs6vLY0XjEEWMl4z77TmEVsbHrRuyR2XK9FPRW64E0srw0msf5gHx3HG",
+    "vk-mdk-bQsIjBkAl4URf3-b6YZuy74XNni2rFjF0hxIbuND7at2izmsm_2d37uCsYcSNJE3-7jyqUhYlzayohRY3R0cP5-6JQ4Nvw"
   ],
   "sent_hashes": [
     "8304ab2af1f720b637196b7d",
@@ -1598,7 +1583,8 @@
     "5a93fd399fe48276c727608a",
     "52f9a7fd8a8757f2e329b420",
     "b38276b8e44e3bda8025a49f",
-    "c22535a3fe291239c5f344c4"
+    "c22535a3fe291239c5f344c4",
+    "467c2269caeeb9e31928b9f6"
   ],
   "sent_texts": [
     "— В аэропорт, пожалуйста!\n— Кстати, наше такси очень прогрессивное.\n— Ну ок.\n— Вчера вез лесбийскую пару.\n— Как скажете.\n— У нас гей-френдли такси.\n— Ладно.\n— Это их личное дело, понимаете?\n— Давайте уже поедем!\n— Странно, что в XXI веке находятся люди…\n— ВЕЗИ МЕНЯ, МРАЗЬ!",
@@ -2395,8 +2381,9 @@
     "Пока девушки первые не начнут приводить меня в бар, чтобы напоить за свой счёт и потом развести меня на секс у себя дома, при этом делая постоянные комплименты моим, например, ногам, ни о каком равенстве полов не может быть и речи. Уж простите, накипело...",
     "....Слыхали об этих двух ирландских гомиках?... Патрике\nФитцджеральде и Джеральде Фитцпатрике....",
     "Папа Римский выступил против однополых разводов.",
-    "Парень девушке - сделай мне минет.\n- Ну, давай в следующий раз. Я не очень хорошо умею.\n- НИХУЯ СЕБЕ! А к следующему разу ты где научишься?:D."
+    "Парень девушке - сделай мне минет.\n- Ну, давай в следующий раз. Я не очень хорошо умею.\n- НИХУЯ СЕБЕ! А к следующему разу ты где научишься?:D.",
+    "© Отта № Нк Съацепде 181 :\nМне нужна девушка красивая,\nсо своим бизнесом, развратная\nтолько со мной, очень\nначитанная и чтобы хорошо\nготовила. А я ей писечку.\n®\n\\ ›\nса ч\n/ Е\nЭТО ЧТо ТяК СЛОЖНО?\n= |"
   ],
-  "spoiler_counter": 305,
-  "updated_at": "2026-12-25T16:15:55.958Z"
+  "spoiler_counter": 306,
+  "updated_at": "2026-12-25T19:13:38.871Z"
 }
