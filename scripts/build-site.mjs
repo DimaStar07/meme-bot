@@ -12,6 +12,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, unlink
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isGayJoke, isPolitical, escapeHtml } from "./bot.mjs";
+import { replaceNames } from "./names.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "site");
@@ -44,6 +45,10 @@ if (existsSync(rankedPath) && !args.byRating) {
     .sort((a, b) => (b.plus || 0) - (a.plus || 0))
     .slice(0, LIMIT);
 }
+
+// Owner's rule: person names in published jokes are replaced with the
+// channel cast, on the site and in its RSS feed too, not only in Telegram.
+jokes = jokes.map((j) => ({ ...j, text: replaceNames(j.text) }));
 
 if (jokes.length === 0) {
   console.error("[error] no jokes to build the site from");
