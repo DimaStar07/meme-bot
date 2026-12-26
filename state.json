@@ -1,24 +1,8 @@
 {
-  "cycle": 2,
+  "cycle": 0,
   "attempts": 0,
-  "pending": {
-    "kind": "meme",
-    "photo": "https://sun9-62.vkuserphoto.ru/s/v1/ig2/6UZYnWtLifLS3B4I6rTPmP2KVreW-P3lCeDlk8nVkDDzP5qUBChjH1KmeqNzyqxvqNsatLF8A3shwp3852ot6wmG.jpg?quality=96&as=32x41,48x61,72x92,108x138,160x204,240x307,360x460,480x613,540x690,640x817,720x920,1080x1380,1280x1635,1440x1839,1691x2160&from=bu&u=8Zn9kK0unDSgP-uRsZppHPlfI78rS0imwt9woA_YTXY&cs=640x0",
-    "caption": "#пошлыйюмор\n\n<tg-spoiler>Любопытный пидор</tg-spoiler>",
-    "ids": [],
-    "memeIds": [
-      "vk-mdk-6UZYnWtLifLS3B4I6rTPmP2KVreW-P3lCeDlk8nVkDDzP5qUBChjH1KmeqNzyqxvqNsatLF8A3shwp3852ot6wmG"
-    ],
-    "hashes": [
-      "d78110496d7a2044ab20101b"
-    ],
-    "texts": [
-      "® рита костенко\nесли вы потеряли кошку в квартире, то\nвовсе не обязательно переживать И\nискать её по углам. просто начните\nмастурбировать и кошка сама придёт,\nчтобы осуждающе посмотреть вам\nпрямо в глаза\n|» «вы. =\n| —— п наледи\nоох тебя накажетисаня!"
-    ],
-    "tagsText": "® рита костенко\nесли вы потеряли кошку в квартире, то\nвовсе не обязательно переживать И\nискать её по углам. просто начните\nмастурбировать и кошка сама придёт,\nчтобы осуждающе посмотреть вам\nпрямо в глаза\n|» «вы. =\n| —— п наледи\nоох тебя накажетисаня!",
-    "caption_html": true
-  },
-  "pending_kind": "meme",
+  "pending": null,
+  "pending_kind": null,
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -854,7 +838,8 @@
     "vk-mdk-rDnYnv53qQW1MlCvb6QAPwc0oc1F05GoWs6vLY0XjEEWMl4z77TmEVsbHrRuyR2XK9FPRW64E0srw0msf5gHx3HG",
     "vk-mdk-bQsIjBkAl4URf3-b6YZuy74XNni2rFjF0hxIbuND7at2izmsm_2d37uCsYcSNJE3-7jyqUhYlzayohRY3R0cP5-6JQ4Nvw",
     "vk-mdk-Dpt9mRhuMKPpmFUgrF4fMb-JkBse9kroqKn-Exp15jgX_eOw_62WrJbywq3wyGXj_f7YXknkmWmj0iCQUQla8ALZHIr-RA",
-    "vk-mdk-UckKXb55gQdLPkyLr3175O7tcOTyRaMBT8QM-Y-6uVFfq_T4t6fwZtryt0ZHYZ_jZRvyConVM8EFMFqSdCDuFqJLXIkgCA"
+    "vk-mdk-UckKXb55gQdLPkyLr3175O7tcOTyRaMBT8QM-Y-6uVFfq_T4t6fwZtryt0ZHYZ_jZRvyConVM8EFMFqSdCDuFqJLXIkgCA",
+    "vk-mdk-6UZYnWtLifLS3B4I6rTPmP2KVreW-P3lCeDlk8nVkDDzP5qUBChjH1KmeqNzyqxvqNsatLF8A3shwp3852ot6wmG"
   ],
   "sent_hashes": [
     "8304ab2af1f720b637196b7d",
@@ -1628,7 +1613,8 @@
     "ead8869ea09323145f3a7fc4",
     "34283e1b9d1b97b946c796c3",
     "0eb41669968b2bb32c512f55",
-    "29375752712d592f47986448"
+    "29375752712d592f47986448",
+    "d78110496d7a2044ab20101b"
   ],
   "sent_texts": [
     "— В аэропорт, пожалуйста!\n— Кстати, наше такси очень прогрессивное.\n— Ну ок.\n— Вчера вез лесбийскую пару.\n— Как скажете.\n— У нас гей-френдли такси.\n— Ладно.\n— Это их личное дело, понимаете?\n— Давайте уже поедем!\n— Странно, что в XXI веке находятся люди…\n— ВЕЗИ МЕНЯ, МРАЗЬ!",
@@ -2440,8 +2426,9 @@
     "Два мужика в кабриолете - это уже гей-парад...",
     "- Не хочу показаться грубым, но я бы вас трахнул.\n- Не хочу показаться блядью, но я согласна.",
     "> на любом форуме, даже когда пишешь по существу вопроса и приводишь,\nказалось бы, неоспоримые аргументы, все равно найдется педорас, который\nбудет придираться к орфографическим ошибкам\n\n>> пидорас",
-    "В связи с акциями скинхедов против пидорасов усилена охрана здания\nминистерства обороны."
+    "В связи с акциями скинхедов против пидорасов усилена охрана здания\nминистерства обороны.",
+    "® рита костенко\nесли вы потеряли кошку в квартире, то\nвовсе не обязательно переживать И\nискать её по углам. просто начните\nмастурбировать и кошка сама придёт,\nчтобы осуждающе посмотреть вам\nпрямо в глаза\n|» «вы. =\n| —— п наледи\nоох тебя накажетисаня!"
   ],
-  "spoiler_counter": 314,
-  "updated_at": "2026-12-26T11:40:14.527Z"
+  "spoiler_counter": 315,
+  "updated_at": "2026-12-26T11:40:17.619Z"
 }
