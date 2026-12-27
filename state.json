@@ -16,7 +16,7 @@
     "topics": []
   },
   "pending_kind": "joke",
-  "pending_attempts": 0,
+  "pending_attempts": 1,
   "published_ids": [
     "1653646",
     "1653642",
@@ -2467,5 +2467,5 @@
     "Как называется гомосексуалист, выходящий из бани?\n- Чистый пидор"
   ],
   "spoiler_counter": 319,
-  "updated_at": "2026-12-27T09:53:04.610Z"
+  "updated_at": "2026-12-27T09:53:06.678Z"
 }
