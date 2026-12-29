@@ -78,6 +78,13 @@ async function call(method, payload) {
       console.log("[ok] unpinned");
       break;
     }
+    case "delete": {
+      // Delete one message (probe: the test post sent by "send").
+      if (!messageId) throw new Error("MESSAGE_ID is required");
+      await call("deleteMessage", { chat_id: chatId, message_id: Number(messageId) });
+      console.log(`[ok] message ${messageId} deleted`);
+      break;
+    }
     case "send": {
       if (!text.trim()) throw new Error("TEXT is required");
       const msg = await call("sendMessage", {
