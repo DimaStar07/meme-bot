@@ -1,8 +1,21 @@
 {
   "cycle": 1,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "joke",
+    "text": "Слово гей придумали пидорасы.\n\n#гейанекдоты #гейюмор",
+    "ids": [
+      "326163"
+    ],
+    "hashes": [
+      "537ab0ff37eaa01d0486e8a6"
+    ],
+    "texts": [
+      "Слово гей придумали пидорасы."
+    ],
+    "topics": []
+  },
+  "pending_kind": "joke",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -3154,5 +3167,5 @@
     "Почему гей-парады запрещают, а гей-съезды идут вовсю?"
   ],
   "spoiler_counter": 516,
-  "updated_at": "2026-12-30T10:08:42.425Z"
+  "updated_at": "2026-12-30T10:37:00.193Z"
 }
