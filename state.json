@@ -1,8 +1,21 @@
 {
   "cycle": 2,
   "attempts": 0,
-  "pending": null,
-  "pending_kind": null,
+  "pending": {
+    "kind": "joke",
+    "text": "В лесбийской паре главный тот, у кого язык длиннее.\n\n#гейанекдоты #гейюмор",
+    "ids": [
+      "908052"
+    ],
+    "hashes": [
+      "cf0d69dc46949c2f2e8b37a8"
+    ],
+    "texts": [
+      "В лесбийской паре главный тот, у кого язык длиннее."
+    ],
+    "topics": []
+  },
+  "pending_kind": "joke",
   "pending_attempts": 0,
   "published_ids": [
     "1653646",
@@ -3157,5 +3170,5 @@
     "Слово гей придумали пидорасы."
   ],
   "spoiler_counter": 517,
-  "updated_at": "2026-12-30T10:37:02.109Z"
+  "updated_at": "2026-12-30T11:05:22.753Z"
 }
