@@ -16,7 +16,7 @@
     "topics": []
   },
   "pending_kind": "joke",
-  "pending_attempts": 0,
+  "pending_attempts": 1,
   "published_ids": [
     "1653646",
     "1653642",
@@ -3437,5 +3437,5 @@
     "Кто бы что ни говорил, но геи — намного честнее.\nЕще не было ни одной гей-свадьбы по залёту!"
   ],
   "spoiler_counter": 570,
-  "updated_at": "2026-12-31T12:01:52.628Z"
+  "updated_at": "2026-12-31T12:01:54.392Z"
 }
